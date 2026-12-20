@@ -243,6 +243,20 @@ label.f.wide{grid-column:1 / -1}
 .vfield{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:13px;color:var(--muted)}
 .vfield input,.vfield textarea{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 12px;font:15px var(--f-body)}
 .pitch{white-space:pre-line;font-size:14px;line-height:1.5}
+.rua-tl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rua-ev{display:flex;gap:10px;font-size:13px;color:var(--muted);padding:2px 4px}
+.rua-ev .tm,.rua-blk .tm{font:500 12px var(--f-mono);min-width:86px;color:var(--muted)}
+.rua-blk{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px;border-left:4px solid var(--accent)}
+.rua-blk.calls{border-left-color:var(--s-enviada)}
+.rua-blk b{display:block;font-size:14px}.rua-blk small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.rua-blk .n{font:500 12px var(--f-mono);color:var(--muted);white-space:nowrap}
+.rua-blk[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.rua-head{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;padding:0;font:inherit;cursor:pointer}
+.rua-head .t,.rua-head .s{display:block}
+.rua-stop.on{background:var(--sunk);margin:0 -12px;padding:12px;border-radius:12px}
+.rua-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0 0;font-size:13.5px}
+.rua-dl dt{color:var(--muted)}.rua-dl dd{margin:0;font-weight:500}
+.rua-note{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -340,10 +354,11 @@ label.f.wide{grid-column:1 / -1}
 
 <!-- RUA (porta a porta) -->
 <div id="screen-rua" hidden>
-  <header class="screen-head"><div class="screen-head-in"><h1>Rua</h1><p>Escolha o bairro e o dia: o app mostra quem está aberto, monta a rota e manda para a sua agenda.</p></div></header>
+  <header class="screen-head"><div class="screen-head-in"><h1>Rua</h1><p>Sua semana de visitas: toque num bloco para ver a rota, quem procurar e os detalhes de cada lugar.</p></div></header>
   <div class="wrap stack">
-    <div class="panel">
-      <h3>Onde e quando</h3>
+    <div class="panel"><h3>Minha semana</h3><div id="rua-plan"></div></div>
+    <div class="panel" id="rua-free">
+      <h3>Ou escolha um bairro</h3>
       <div class="rua-sel">
         <select id="rua-bairro" aria-label="Bairro"></select>
         <select id="rua-seg" aria-label="Tipo de negócio"></select>
@@ -922,7 +937,7 @@ function ruaHoursTxt(l,dow){const H=ruaHours((l.info||{}).hours);if(!H)return 'h
   const f=m=>{m%=1440;return Math.floor(m/60)+'h'+(m%60?z(m%60):'');};return rs.map(r=>r[1]-r[0]>=1440?'24h':f(r[0])+'–'+f(r[1])).join(', ');}
 
 /* estado */
-const RUA={bairro:'',seg:'',slot:null,map:null,layer:null,geoBusy:false};
+const RUA={bairro:'',seg:'',slot:null,map:null,layer:null,geoBusy:false,day:null,block:null,open:null};
 const RUA_SLOTS=[[9,11],[10,12],[14,16],[15,17],[16,18]];
 const ruaArea=l=>(l.area||'').trim();
 function ruaPool(){return DB.leads.filter(l=>!CLOSED.includes(l.stage)&&ruaArea(l)&&!(DB.hidden||[]).includes(l.id)&&l.segment!=='Autônomo'&&l.segment!=='Parceiro/Canal');}
@@ -962,40 +977,97 @@ function ruaVisitedToday(l){return (l.history||[]).some(x=>x.d===today()&&/^Visi
 function ruaDirLink(order){const pts=order.map(l=>{const g=ruaGeo(l);return g?g.lat+','+g.lon:((l.info||{}).address||l.name)+', Rio de Janeiro';});
   if(!pts.length)return '#';const dest=pts[pts.length-1],way=pts.slice(0,-1).slice(0,9);
   return 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(dest)+(way.length?'&waypoints='+encodeURIComponent(way.join('|')):'');}
-function ruaCal(kind,s,order){const p=n=>z(n);const d=s.d,y=d.getFullYear(),mo=p(d.getMonth()+1),da=p(d.getDate());
-  const title='Visitas TATO · '+RUA.bairro,body='Rota ('+order.length+' lugares):\n'+order.map((l,i)=>(i+1)+'. '+l.name+(l.info&&l.info.address?' – '+l.info.address:'')).join('\n')+'\n\nRota no mapa: '+ruaDirLink(order);
-  if(kind==='outlook')return 'https://outlook.office.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject='+encodeURIComponent(title)+'&startdt='+y+'-'+mo+'-'+da+'T'+p(s.a)+':00:00-03:00&enddt='+y+'-'+mo+'-'+da+'T'+p(s.b)+':00:00-03:00&location='+encodeURIComponent(RUA.bairro+', Rio de Janeiro')+'&body='+encodeURIComponent(body);
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+y+mo+da+'T'+p(s.a)+'0000/'+y+mo+da+'T'+p(s.b)+'0000&ctz=America/Sao_Paulo&location='+encodeURIComponent(RUA.bairro+', Rio de Janeiro')+'&details='+encodeURIComponent(body);}
+function ruaCal(kind,s,order){const p=n=>z(n);const d=s.d,y=d.getFullYear(),mo=p(d.getMonth()+1),da=p(d.getDate());const hm=x=>p(Math.floor(x))+':'+p(Math.round((x-Math.floor(x))*60));
+  const title='Visitas TATO · '+(ruaCurBlock()?ruaCurBlock().title:RUA.bairro),body='Rota ('+order.length+' lugares):\n'+order.map((l,i)=>(i+1)+'. '+l.name+' ('+l.segment+')'+(l.info&&l.info.address?' – '+l.info.address:'')).join('\n')+'\n\nRota no mapa: '+ruaDirLink(order);
+  if(kind==='outlook')return 'https://outlook.office.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject='+encodeURIComponent(title)+'&startdt='+y+'-'+mo+'-'+da+'T'+hm(s.a)+':00-03:00&enddt='+y+'-'+mo+'-'+da+'T'+hm(s.b)+':00-03:00&body='+encodeURIComponent(body);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+y+mo+da+'T'+hm(s.a).replace(':','')+'00/'+y+mo+da+'T'+hm(s.b).replace(':','')+'00&ctz=America/Sao_Paulo&details='+encodeURIComponent(body);}
 
 const RUA_PITCH='Bom dia! Sou o Miguel, da TATO. Quem é o responsável aqui?\n\n(Com o dono) A gente trabalha com empresas de tecnologia que pagam para gravar o trabalho manual do dia a dia, para treinar inteligência artificial. O funcionário prende o celular na cabeça, assim [mostrar o suporte], e grava o que já faz normalmente.\n\nA empresa recebe R$ 20 por hora de vídeo aprovada, sem custo e sem mudar a rotina. Uma pessoa gravando meio turno rende uns R$ 1.600 por mês de extra para a equipe.\n\nSó gravamos a área de trabalho, sem clientes, e todo mundo assina autorização. Começamos agora com as primeiras equipes. Posso pegar seu WhatsApp e te explicar com calma?\n\nAntes de sair, anote: quantas pessoas trabalham ali, se o trabalho é em pé e o WhatsApp do dono.';
 
+
+/* semana planejada (compromissos da agenda pessoal + blocos de visita) */
+const PLAN=[
+ {d:'2026-12-21',items:[
+  {t:'ev',a:9.5,b:10,title:'Conversa com Lucas Lameiras'},{t:'ev',a:10.5,b:10.75,title:'Flavio (High Bridge)'},{t:'ev',a:11,b:12,title:'Dentista'},
+  {t:'calls',a:13,b:14.5,title:'Ligações: confirmar quem começa e quando',goal:'Fechar data de início com quem já conversou (confecções primeiro).'},
+  {t:'ev',a:15,b:16,title:'Fábio (SO_Lo Leblon)'},
+  {t:'visit',a:16.25,b:17.75,title:'Visitas em Botafogo',areas:['Botafogo'],goal:'Fica no caminho entre o Leblon e o Flamengo.'},
+  {t:'ev',a:18,b:21,title:'Gente Boa Christmas (Visagio, Flamengo)'}]},
+ {d:'2026-12-22',items:[
+  {t:'visit',a:9,b:12,title:'Centro e São Cristóvão',areas:['Centro','Santo Cristo','Imperial de São Cristóvão','São Cristóvão','Rio Comprido','Benfica','Lapa','Praça da Bandeira'],goal:'Confecções e lavanderias perto uma da outra.'},
+  {t:'visit',a:14,b:17.5,title:'Méier e Engenho de Dentro',areas:['Engenho de Dentro','Méier','Todos os Santos','Piedade','Pilares','Engenho Novo','Maria da Graça','Engenho da Rainha'],goal:'Amarração e Alastra ficam aqui: dá para fechar pessoalmente.'},
+  {t:'ev',a:18.5,b:21,title:'Compras de Natal'}]},
+ {d:'2026-12-23',items:[
+  {t:'calls',a:8.5,b:10,title:'Ligações: retornos e quem pediu para voltar',goal:'Retornos da segunda e da terça.'},
+  {t:'ev',a:10,b:10.5,title:'High Bridge (online)'},
+  {t:'visit',a:14,b:17.5,title:'Tijuca, Andaraí e Vila Isabel',areas:['Tijuca','Andaraí','Vila Isabel','São Francisco Xavier'],goal:'Oficinas e lavanderias da Tijuca.'}]},
+ {d:'2026-12-26',items:[
+  {t:'visit',a:9,b:13,title:'Jacarepaguá, Curicica e Pechincha',areas:['Curicica','Pechincha','Jacarepaguá','Taquara','Anil','Freguesia (Jacarepaguá)','Barra Olímpica'],goal:'Estamparia, lavanderia industrial e limpeza. Sábado: confira quem abre.'}]}
+];
+const ruaFmtH=x=>{const h_=Math.floor(x),m=Math.round((x-h_)*60);return h_+'h'+(m?z(m):'');};
+const ruaDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+function ruaWho(l){if(l.contact)return l.contact;const m=String(l.notes||'').match(/[Pp]edir (?:a |o )?([^.;:]+)/);return m?m[1].trim():'';}
+function renderPlan(){const box=document.getElementById('rua-plan');if(!box)return;box.replaceChildren();
+  const days=PLAN.filter(p=>p.d>=today());if(!days.length){box.append(h('p',{class:'hint',text:'Sem semana planejada.'}));return;}
+  if(!RUA.day||!days.find(p=>p.d===RUA.day))RUA.day=days[0].d;
+  const chips=h('div',{class:'chips'},...days.map(p=>{const dd=ruaDate(p.d);return h('button',{class:'chip',type:'button','aria-pressed':String(p.d===RUA.day),onclick:()=>{RUA.day=p.d;RUA.block=null;renderRua(true);}},RUA_DN[dd.getDay()]+' '+z(dd.getDate())+'/'+z(dd.getMonth()+1),h('span',{class:'c',text:String(p.items.filter(i=>i.t!=='ev').length)}));}));
+  box.append(chips);const day=days.find(p=>p.d===RUA.day);
+  const tl=h('div',{class:'rua-tl'});
+  day.items.forEach((it,k)=>{const time=ruaFmtH(it.a)+'–'+ruaFmtH(it.b);
+    if(it.t==='ev'){tl.append(h('div',{class:'rua-ev'},h('span',{class:'tm',text:time}),h('span',{text:it.title})));return;}
+    const n=it.t==='visit'?ruaPool().filter(l=>it.areas.includes(ruaArea(l))).length:ruaCallList().length;
+    const on=RUA.block&&RUA.block.d===day.d&&RUA.block.k===k;
+    tl.append(h('button',{class:'rua-blk'+(it.t==='calls'?' calls':''),type:'button','aria-pressed':String(!!on),onclick:()=>{RUA.block=on?null:{d:day.d,k};renderRua(true);document.getElementById('rua-map').scrollIntoView({behavior:'smooth',block:'start'});}},
+      h('span',{class:'tm',text:time}),h('span',{style:'flex:1;min-width:0'},h('b',{text:it.title}),h('small',{text:it.goal||''})),h('span',{class:'n',text:n+(it.t==='visit'?' lugares':' ligações')})));});
+  box.append(tl);}
+function ruaCallList(){return DB.leads.filter(l=>['respondeu','enviada','reuniao'].includes(l.stage)&&l.phone&&!CLOSED.includes(l.stage)&&l.segment!=='Autônomo').sort((a,b)=>(a.stage==='respondeu'||a.stage==='reuniao'?0:1)-(b.stage==='respondeu'||b.stage==='reuniao'?0:1));}
+function ruaCurBlock(){if(!RUA.block)return null;const day=PLAN.find(p=>p.d===RUA.block.d);return day?{...day.items[RUA.block.k],date:day.d}:null;}
+function ruaInfoRows(l,dow){const z_=sizeOf(l),so=SIZES.find(x=>x.id===z_);const who=ruaWho(l);const last=(l.history||[]).slice(-1)[0];
+  const rows=[['Setor',l.segment],['Pessoas',l.people?l.people+' (confirmado)':so.hint+(l.size?'':' (estimado)')],['Procurar',who||'o dono ou responsável'],
+    ['Horário',dow!=null?ruaHoursTxt(l,dow):((l.info||{}).hours||'não informado')],['Endereço',(l.info||{}).address||ruaArea(l)],['Telefone',l.phone||'—'],['Estágio',stageOf(l.stage).label],
+    l.info&&l.info.rating?['Google',l.info.rating+' ★ ('+l.info.reviews+' avaliações)']:null,last?['Último registro',fmt(last.d)+': '+last.t]:null].filter(Boolean);
+  return h('dl',{class:'rua-dl'},...rows.flatMap(([k,v])=>[h('dt',{text:k}),h('dd',{text:v})]));}
+function ruaCardActions(l){const g=ruaGeo(l),dest=g?g.lat+','+g.lon:((l.info||{}).address||l.name)+', Rio de Janeiro';const acts=[h('button',{class:'btn sm primary',type:'button',onclick:()=>ruaVisit(l),text:'Registrar visita'})];
+  if(l.phone){acts.push(h('a',{class:'btn sm',href:'tel:+'+phoneDigits(l.phone),text:'Ligar'}));if(isMobileNum(l.phone))acts.push(h('a',{class:'btn sm',href:waLink(l,''),target:'_blank',rel:'noopener',text:'WhatsApp'}));}
+  acts.push(h('a',{class:'btn sm',href:'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(dest),target:'_blank',rel:'noopener',text:'Como chegar'}),h('button',{class:'btn sm',type:'button',onclick:()=>openLead(l.id),text:'Ficha completa'}));
+  return h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:10px'},...acts);}
+function ruaStop(l,i,dow,open,numbered){const done=ruaVisitedToday(l),z_=sizeOf(l),so=SIZES.find(x=>x.id===z_);
+  const tags=[h('span',{class:'rua-tag',text:l.segment}),h('span',{class:'rua-tag',text:l.people?l.people+' pessoas':so.label})];if(l.stage&&l.stage!=='novo')tags.push(h('span',{class:'rua-tag ok',text:stageOf(l.stage).label}));if(open===null&&dow!=null)tags.push(h('span',{class:'rua-tag warn',text:'confira o horário'}));if(done)tags.push(h('span',{class:'rua-tag ok',text:'visitado hoje'}));
+  const open_=RUA.open===l.id;
+  const det=open_?h('div',{class:'rua-det'},ruaInfoRows(l,dow),l.notes?h('p',{class:'rua-note',text:l.notes}):null,ruaCardActions(l)):null;
+  return h('div',{class:'rua-stop'+(open_?' on':''),id:'stop-'+l.id},h('span',{class:'rua-num'+(numbered&&ruaGeo(l)?'':' unk'),text:numbered?String(i+1):'☎'}),
+    h('div',{style:'flex:1;min-width:0'},h('button',{class:'rua-head',type:'button',onclick:()=>{RUA.open=open_?null:l.id;renderRua(true);if(!open_)setTimeout(()=>{const e=document.getElementById('stop-'+l.id);e&&e.scrollIntoView({behavior:'smooth',block:'nearest'});},60);}},
+      h('span',{class:'t',text:l.name}),h('span',{class:'s',text:((l.info||{}).address||ruaArea(l))+(dow!=null?' · '+ruaHoursTxt(l,dow):'')}),h('span',{style:'margin-top:4px;display:block'},...tags)),det));}
 function renderRua(keepMap){
+  renderPlan();const blk=ruaCurBlock();
   const pool=ruaPool(),areas={};for(const l of pool)areas[ruaArea(l)]=(areas[ruaArea(l)]||0)+1;
   const ordered=Object.entries(areas).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'pt'));
   if(!RUA.bairro||!areas[RUA.bairro])RUA.bairro=(ordered[0]||[''])[0];
   const bs=document.getElementById('rua-bairro');bs.replaceChildren(...ordered.map(([a,n])=>h('option',{value:a,text:a+' ('+n+')'})));bs.value=RUA.bairro;
   const segs=[...new Set(pool.filter(l=>ruaArea(l)===RUA.bairro).map(l=>l.segment))].sort();if(RUA.seg&&!segs.includes(RUA.seg))RUA.seg='';
   const ss=document.getElementById('rua-seg');ss.replaceChildren(h('option',{value:'',text:'Todos os tipos'}),...segs.map(s=>h('option',{value:s,text:s})));ss.value=RUA.seg;
-  const sug=ruaSuggest(),sel=RUA.slot&&sug.find(s=>s.i===RUA.slot.i&&s.a===RUA.slot.a)||sug[0]||null;RUA.slot=sel;
-  const sugEl=document.getElementById('rua-sug');sugEl.replaceChildren(...sug.map(s=>h('button',{type:'button','aria-pressed':String(s===sel),onclick:()=>{RUA.slot=s;renderRua(true);}},h('span',{text:ruaDayLbl(s.d,s.i)+', '+s.a+'h às '+s.b+'h'}),h('span',{class:'n',text:s.n+' abertos'}))));
-  document.getElementById('rua-sug-hint').textContent=sug.length?'Melhores horários nos próximos 7 dias (mais lugares abertos):':'Nenhum horário conhecido neste bairro: os lugares abaixo não informam o horário. Confira antes de ir.';
-  const all=ruaInBairro();let stops;
-  if(sel){const open=all.filter(l=>ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60)===true),unk=all.filter(l=>ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60)===null);stops=open.concat(unk);}else stops=all;
-  const {order,km}=ruaRoute(stops);const nOpen=sel?stops.filter(l=>ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60)).length:0;
-  document.getElementById('rua-list-title').textContent=sel?'Rota de '+ruaDayLbl(sel.d,sel.i).toLowerCase()+', '+sel.a+'h às '+sel.b+'h':'Lugares em '+RUA.bairro;
+  document.getElementById('rua-free').hidden=!!blk;
+  const list=document.getElementById('rua-list');list.replaceChildren();const act=document.getElementById('rua-actions');act.replaceChildren();
+  if(blk&&blk.t==='calls'){const cl=ruaCallList();document.getElementById('rua-list-title').textContent=blk.title;ruaStatus(cl.length+' empresas para ligar · toque para ver os detalhes');
+    document.getElementById('rua-map').hidden=true;cl.forEach((l,i)=>list.append(ruaStop(l,i,null,null,false)));document.getElementById('rua-pitch').textContent=RUA_PITCH;return;}
+  document.getElementById('rua-map').hidden=false;
+  let sel,all,label;
+  if(blk){const d=ruaDate(blk.date);sel={d,i:-1,a:blk.a,b:blk.b};all=pool.filter(l=>blk.areas.includes(ruaArea(l))&&(!RUA.seg||l.segment===RUA.seg));label=blk.title+' · '+RUA_DN[d.getDay()]+' '+z(d.getDate())+'/'+z(d.getMonth()+1)+', '+ruaFmtH(blk.a)+' às '+ruaFmtH(blk.b);}
+  else{const sug=ruaSuggest();sel=RUA.slot&&sug.find(s=>s.i===RUA.slot.i&&s.a===RUA.slot.a)||sug[0]||null;RUA.slot=sel;
+    document.getElementById('rua-sug').replaceChildren(...sug.map(s=>h('button',{type:'button','aria-pressed':String(s===sel),onclick:()=>{RUA.slot=s;renderRua(true);}},h('span',{text:ruaDayLbl(s.d,s.i)+', '+s.a+'h às '+s.b+'h'}),h('span',{class:'n',text:s.n+' abertos'}))));
+    document.getElementById('rua-sug-hint').textContent=sug.length?'Melhores horários nos próximos 7 dias:':'Nenhum horário conhecido aqui: confira antes de ir.';
+    all=ruaInBairro();label=sel?'Rota de '+ruaDayLbl(sel.d,sel.i).toLowerCase()+', '+sel.a+'h às '+sel.b+'h':'Lugares em '+RUA.bairro;}
+  const dow=sel?sel.d.getDay():null;
+  const isOpen=l=>sel?ruaOpen(l,dow,sel.a*60,sel.b*60):null;
+  const stops=sel?all.filter(l=>isOpen(l)===true).concat(all.filter(l=>isOpen(l)===null)):all;const closedN=sel?all.filter(l=>isOpen(l)===false).length:0;
+  const {order,km}=ruaRoute(stops);const nOpen=stops.filter(l=>isOpen(l)).length;
+  document.getElementById('rua-list-title').textContent=label;
   const miss=all.filter(l=>ruaGeo(l)===undefined).length;
-  ruaStatus((sel?nOpen+' abertos nesse horário':'')+(order.length-nOpen>0&&sel?' · '+(order.length-nOpen)+' sem horário informado':'')+(km?' · cerca de '+km.toFixed(1).replace('.',',')+' km a pé':'')+(miss?' · localizando '+miss+' no mapa…':''));
-  const act=document.getElementById('rua-actions');act.replaceChildren();
+  ruaStatus([sel?nOpen+' abertos':'',sel&&order.length-nOpen?(order.length-nOpen)+' sem horário':'',closedN?closedN+' fechados nesse horário (fora da rota)':'',km?'~'+km.toFixed(1).replace('.',',')+' km a pé':'',miss?'localizando '+miss+' no mapa…':''].filter(Boolean).join(' · ')+(order.length?' · toque num lugar para ver tudo':''));
   if(order.length){act.append(h('a',{class:'btn sm primary',href:ruaDirLink(order),target:'_blank',rel:'noopener',text:'Abrir rota no Google Maps'}));
     if(sel){act.append(h('a',{class:'btn sm',href:ruaCal('outlook',sel,order),target:'_blank',rel:'noopener',text:'Pôr na agenda (Outlook)'}),h('a',{class:'btn sm',href:ruaCal('google',sel,order),target:'_blank',rel:'noopener',text:'Google Agenda'}));}}
-  const list=document.getElementById('rua-list');list.replaceChildren();
-  if(!order.length)list.append(h('p',{class:'hint',text:'Nenhum lugar em aberto neste bairro.'}));
-  order.forEach((l,i)=>{const open=sel?ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60):null,done=ruaVisitedToday(l);
-    const tags=[h('span',{class:'rua-tag',text:l.segment})];if(l.stage&&l.stage!=='novo')tags.push(h('span',{class:'rua-tag ok',text:stageOf(l.stage).label}));if(open===null&&sel)tags.push(h('span',{class:'rua-tag warn',text:'confira o horário'}));if(done)tags.push(h('span',{class:'rua-tag ok',text:'visitado hoje'}));
-    list.append(h('div',{class:'rua-stop'},h('span',{class:'rua-num'+(ruaGeo(l)?'':' unk'),text:String(i+1)}),
-      h('div',{style:'flex:1;min-width:0'},h('div',{class:'t',text:l.name}),h('div',{class:'s',text:((l.info||{}).address||ruaArea(l))+(sel?' · '+ruaHoursTxt(l,sel.d.getDay()):'')}),h('div',{style:'margin-top:4px'},...tags),
-        l.notes?h('div',{class:'s',text:l.notes}):null,
-        h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('button',{class:'btn sm primary',type:'button',onclick:()=>ruaVisit(l),text:'Registrar visita'}),h('button',{class:'btn sm',type:'button',onclick:()=>openLead(l.id),text:'Abrir lead'})))));});
+  if(!order.length)list.append(h('p',{class:'hint',text:'Nenhum lugar aberto nesse horário aqui.'}));
+  order.forEach((l,i)=>list.append(ruaStop(l,i,dow,isOpen(l),true)));
   document.getElementById('rua-pitch').textContent=RUA_PITCH;
   ruaDrawMap(order);
   if(miss&&!RUA.geoBusy)ruaGeocode(all);}
@@ -1006,7 +1078,7 @@ async function ruaDrawMap(order){try{await ruaLoadLeaflet();}catch(e){document.g
   setTimeout(()=>RUA.map.invalidateSize(),50);RUA.layer.clearLayers();const pts=[];
   order.forEach((l,i)=>{const g=ruaGeo(l);if(!g)return;pts.push([g.lat,g.lon]);
     const ic=window.L.divIcon({className:'',html:'<div class="rua-pin'+(ruaVisitedToday(l)?' done':'')+'">'+(i+1)+'</div>',iconSize:[26,26],iconAnchor:[13,13]});
-    window.L.marker([g.lat,g.lon],{icon:ic,title:l.name}).addTo(RUA.layer).on('click',()=>ruaVisit(l));});
+    window.L.marker([g.lat,g.lon],{icon:ic,title:l.name}).addTo(RUA.layer).bindTooltip(l.name+' · '+l.segment,{direction:'top',offset:[0,-12]}).on('click',()=>{RUA.open=l.id;renderRua(true);setTimeout(()=>{const e=document.getElementById('stop-'+l.id);e&&e.scrollIntoView({behavior:'smooth',block:'center'});},80);});});
   if(pts.length>1)window.L.polyline(pts,{color:'#16775F',weight:3,opacity:.6,dashArray:'6 6'}).addTo(RUA.layer);
   if(pts.length)RUA.map.fitBounds(pts,{padding:[30,30],maxZoom:16});}
 
