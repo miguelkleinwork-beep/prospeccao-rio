@@ -307,6 +307,73 @@ body.rua-fullon .tabbar{display:none}
 .rua-pop b{font-size:15px}.rua-pop .rua-dl{font-size:12.5px;margin-top:8px}
 .leaflet-popup-content{margin:12px 14px}.leaflet-popup-content-wrapper{border-radius:14px}
 .leaflet-popup-content a.btn{color:var(--ink)}.leaflet-popup-content a.btn.primary{color:var(--accent-ink)}.leaflet-container{font-family:var(--f-body)}
+/* Simulador */
+#screen-sim .wrap{gap:12px}
+.sim-hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 20px;background:#0A0A0A;color:#F5F5F3;isolation:isolate}
+.sim-hero::before{content:"";position:absolute;inset:auto -30% -55% -30%;height:120%;background:radial-gradient(closest-side,rgba(99,102,241,.55),transparent 70%),radial-gradient(closest-side at 80% 40%,rgba(14,165,233,.45),transparent 70%),radial-gradient(closest-side at 20% 60%,rgba(168,85,247,.40),transparent 70%);filter:blur(10px);z-index:-1;animation:simGlow 9s ease-in-out infinite alternate}
+@keyframes simGlow{to{transform:translate(6%,-8%) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.sim-hero::before{animation:none}}
+.sim-hero-top{display:flex;justify-content:space-between;align-items:center}
+.sim-wm{display:block;width:64px;height:18px;color:#F5F5F3}.sim-wm svg{display:block}
+.sim-ghost{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#F5F5F3;border-radius:999px;padding:7px 14px;font:600 13px var(--f-body);min-height:34px}
+.sim-lbl{margin:22px 0 2px;font-size:15px;color:rgba(245,245,243,.75)}
+.sim-big{font-family:var(--f-display);font-weight:700;font-size:clamp(44px,13vw,64px);line-height:1.02;letter-spacing:-.025em;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,#A5E8FF,#B4BCFF 55%,#DCC2FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sim-sub{margin:6px 0 0;color:rgba(245,245,243,.8);font-size:15px;font-variant-numeric:tabular-nums}
+.sim-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.sim-pills span{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}
+.sim-segs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gut-l)) 0;padding:0 var(--gut-l)}
+.sim-segs::-webkit-scrollbar{display:none}
+.sim-segs.eq{margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.sim-seg{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 15px;font:600 15px var(--f-body);min-height:44px}
+.sim-seg[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sim-tasks{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sim-tl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sim-tasks .sim-tl{width:100%}
+.sim-task{font-size:13.5px;padding:6px 11px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.sim-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sim-card h3{margin:0;font:600 17px var(--f-display)}
+.sim-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sim-n{font:700 22px var(--f-display);font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.sim-step{display:flex;align-items:center;gap:10px}
+.sim-step button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:500 24px/1 var(--f-body);display:grid;place-items:center}
+.sim-step button:active{transform:scale(.94)}
+.sim-team{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.sim-pp{width:100%;height:auto;fill:var(--line);transition:fill .25s,transform .25s}
+.sim-pp .cam{fill:transparent}
+.sim-pp.on{fill:#6366F1;transform:translateY(-2px)}
+.sim-pp.on .cam{fill:#0EA5E9}
+@media (prefers-color-scheme:dark){.sim-pp.on{fill:#B4BCFF}.sim-pp.on .cam{fill:#A5E8FF}}
+.sim-hint{margin:0;color:var(--muted);font-size:13.5px}
+.sim-range{width:100%;accent-color:#6366F1;height:32px}
+.sim-bonus{flex-direction:row;align-items:center;gap:16px}
+.sim-ring{position:relative;flex:none;width:96px;height:96px}
+.sim-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.sim-ring-bg{fill:none;stroke:var(--sunk);stroke-width:10}
+.sim-ring-v{fill:none;stroke:#6366F1;stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .5s ease}
+.sim-bonus.hit .sim-ring-v{stroke:#1D7A3E}
+@media (prefers-color-scheme:dark){.sim-bonus.hit .sim-ring-v{stroke:#5CC98A}}
+.sim-ring-t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.sim-ring-t b{font:700 19px var(--f-display);font-variant-numeric:tabular-nums}
+.sim-ring-t small{color:var(--muted);font-size:11.5px}
+.sim-bonus h3{margin:2px 0 4px}
+.sim-bonus.hit h3{color:var(--s-gravando)}
+.sim-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sim-split>div{background:var(--sunk);border-radius:14px;padding:12px}
+.sim-hl{display:block;font:700 24px var(--f-display);font-variant-numeric:tabular-nums;margin-top:2px}
+.sim-split small{color:var(--muted)}
+.sim-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;height:170px;align-items:end}
+.sim-bar{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.sim-bar i{display:block;width:100%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#A5E8FF,#B4BCFF 55%,#DCC2FF);transition:height .45s ease}
+@media (prefers-color-scheme:dark){.sim-bar i{background:linear-gradient(180deg,#0EA5E9,#6366F1 55%,#A855F7)}}
+.sim-bv{font:700 14px var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sim-bar small{color:var(--muted);font-size:12.5px}
+.sim-how{display:flex;gap:12px;align-items:flex-start}
+.sim-ico{flex:none;width:40px;height:40px;border-radius:12px;background:var(--sunk);display:grid;place-items:center}
+.sim-ico svg{width:22px;height:22px}
+.sim-how b{display:block;font-size:15px}.sim-how small{color:var(--muted);font-size:13.5px}
+.sim-adj{color:var(--muted);font-size:13px}.sim-adj summary{cursor:pointer;padding:6px 0}
+body.sim-showon .tabbar,body.sim-showon #screen-sim .screen-head,body.sim-showon .sim-adj{display:none}
+body.sim-showon #screen-sim .wrap{padding-top:calc(var(--safe-t) + 10px)}
 </style>
 </head>
 <body>
@@ -408,6 +475,12 @@ body.rua-fullon .tabbar{display:none}
   <div class="wrap stack" id="hoje"></div>
 </div>
 
+<!-- SIMULAR -->
+<div id="screen-sim" hidden>
+  <header class="screen-head"><div class="screen-head-in"><h1>Simular</h1><p>Mostre na hora quanto a empresa recebe.</p></div></header>
+  <div class="wrap stack" id="sim"></div>
+</div>
+
 <!-- LOCAIS -->
 <div id="screen-locais" hidden>
   <header class="screen-head"><div class="screen-head-in"><h1>Locais</h1><p>Quem topou: o que falta para começar e quantas horas cada um deve gravar até 27/01.</p></div></header>
@@ -458,6 +531,7 @@ body.rua-fullon .tabbar{display:none}
     <button class="tab" role="tab" data-tab="hoje" aria-selected="true" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Hoje</button>
     <button class="tab" role="tab" data-tab="leads" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4Z"/></svg>Funil</button>
     <button class="tab" role="tab" data-tab="rua" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Rua</button>
+    <button class="tab" role="tab" data-tab="sim" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Simular</button>
     <button class="tab" role="tab" data-tab="locais" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5"/></svg>Locais</button>
     <button class="tab" role="tab" data-tab="mais" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais</button>
   </div>
@@ -1149,7 +1223,7 @@ function renderRua(keepMap){
     if(sel){act.append(h('a',{class:'btn sm',href:ruaCal('outlook',sel,order),target:'_blank',rel:'noopener',text:'Pôr na agenda (Outlook)'}),h('a',{class:'btn sm',href:ruaCal('google',sel,order),target:'_blank',rel:'noopener',text:'Google Agenda'}));}}
   if(!order.length)list.append(h('p',{class:'hint',text:'Nenhum lugar aberto nesse horário aqui.'}));
   order.forEach((l,i)=>list.append(ruaStop(l,i,dow,isOpen(l),true)));
-  document.getElementById('rua-pitch').textContent=RUA_PITCH;{const rs=document.getElementById('rua-sim');if(!rs.firstChild)rs.append(simPanel());}
+  document.getElementById('rua-pitch').textContent=RUA_PITCH;{const rs=document.getElementById('rua-sim');if(!rs.firstChild)rs.append(h('button',{class:'btn primary',type:'button',onclick:()=>switchTab('sim'),text:'Abrir o simulador'}));}
   RUA.order=order;RUA.dow=dow;RUA.isOpen=isOpen;RUA.label=label;document.getElementById('rua-maplbl').textContent=label+(order.length?' · '+order.length+' lugares':'');ruaDrawMap(order);
   if(miss&&!RUA.geoBusy)ruaGeocode(all);}
 
@@ -1230,6 +1304,105 @@ function simPanel(){const v={p:4,h:4,d:20,r:META.rate,mh:META.bonusH,mb:META.bon
   calc();return h('div',{class:'panel meta-panel'},h('h3',{text:'Quanto a empresa recebe'}),h('div',{class:'site-nums'},f('p','Pessoas'),f('h','Horas/dia'),f('d','Dias/mês'),f('r','R$/hora')),
     h('div',{class:'site-nums',style:'grid-template-columns:repeat(2,minmax(0,1fr))'},f('mh','Meta 2 semanas (h)'),f('mb','Bônus (R$)')),out,
     h('p',{class:'hint',style:'margin:0',text:'Pagamento das horas aprovadas em até 7 dias nas 2 primeiras semanas. Sugira ao dono repassar parte por hora para quem grava.'}));}
+/* ===== SIMULADOR (aba própria, para usar na frente do dono) ===== */
+const SIM_SEG=[
+ {k:'oficina',n:'Oficina',p:4,h:4,t:['Troca de óleo','Freios e suspensão','Montagem de peças','Lavagem']},
+ {k:'cozinha',n:'Cozinha',p:5,h:4,t:['Pré-preparo','Montagem de pratos','Lavagem de louça','Embalagem']},
+ {k:'lavanderia',n:'Lavanderia',p:4,h:6,t:['Separar roupa','Dobrar','Passar','Embalar']},
+ {k:'confeccao',n:'Confecção',p:3,h:4,t:['Corte','Passadoria','Estamparia','Embalagem']},
+ {k:'limpeza',n:'Limpeza',p:6,h:4,t:['Limpeza de pisos','Banheiros comerciais','Reposição','Coleta de lixo']},
+ {k:'obra',n:'Obra',p:5,h:6,t:['Alvenaria','Pintura','Revestimento','Elétrica e hidráulica']},
+ {k:'armazem',n:'Armazém',p:6,h:6,t:['Separação de pedidos','Embalagem','Carga e descarga','Estoque']}];
+const SIMK='tato-sim-v1';
+const SIMV=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(SIMK)||'{}')||{};}catch(e){}
+  return Object.assign({seg:'oficina',p:4,h:4,d:20,rep:5,r:META.rate,mh:META.bonusH,mb:META.bonus},s);})();
+const simSave=()=>{try{localStorage.setItem(SIMK,JSON.stringify(SIMV));}catch(e){}};
+const brl=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+const SIM={shown:0};
+function simCount(el,to){const from=parseFloat(el.dataset.v||'0'),t0=performance.now(),dur=520;el.dataset.v=String(to);
+  cancelAnimationFrame(+el.dataset.raf||0);
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=brl(from+(to-from)*e);if(k<1)el.dataset.raf=String(requestAnimationFrame(step));};
+  el.dataset.raf=String(requestAnimationFrame(step));}
+const SVGNS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,...kids){const e=document.createElementNS(SVGNS,tag);for(const [k,v] of Object.entries(attrs||{}))e.setAttribute(k,v);kids.forEach(c=>e.append(c));return e;}
+function personIcon(on){return sv('svg',{viewBox:'0 0 24 32',class:'sim-pp'+(on?' on':''),'aria-hidden':'true'},
+  sv('rect',{x:'7',y:'1',width:'10',height:'4',rx:'2',class:'cam'}),
+  sv('circle',{cx:'12',cy:'10',r:'5'}),sv('path',{d:'M3 31c0-6.5 4-11 9-11s9 4.5 9 11Z'}));}
+function simShow(on){SIM.show=on;document.body.classList.toggle('sim-showon',on);renderSim();}
+function renderSim(){const el=document.getElementById('sim');el.replaceChildren();const v=SIMV;
+  const seg=SIM_SEG.find(s=>s.k===v.seg)||SIM_SEG[0];
+  // hero
+  const big=h('div',{class:'sim-big','aria-live':'polite'});
+  const sub=h('p',{class:'sim-sub'});
+  const hero=h('section',{class:'sim-hero'},
+    h('div',{class:'sim-hero-top'},
+      h('span',{class:'sim-wm',role:'img','aria-label':'TATO',html:'<svg viewBox="0 0 150 40" width="64" height="18"><g fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"><path d="M6 8h22M17 8v26"/><path d="M42 34l11-26 11 26"/><path d="M76 8h22M87 8v26"/><circle cx="125" cy="21" r="12.5"/></g></svg>'}),
+      h('button',{class:'sim-ghost',type:'button',onclick:()=>simShow(!SIM.show),text:SIM.show?'Sair':'Apresentar'})),
+    h('p',{class:'sim-lbl',text:'Sua empresa recebe por mês'}),big,sub,
+    h('div',{class:'sim-pills'},h('span',{text:'Sem custo'}),h('span',{text:'Suporte por nossa conta'}),h('span',{text:'Paga por hora aprovada'})));
+  // segmento
+  const segRow=h('div',{class:'sim-segs',role:'group','aria-label':'Tipo de empresa'},
+    SIM_SEG.map(s=>h('button',{type:'button',class:'sim-seg','aria-pressed':String(s.k===v.seg),onclick:()=>{v.seg=s.k;v.p=s.p;v.h=s.h;simSave();renderSim();},text:s.n})));
+  const tasks=h('div',{class:'sim-tasks'},h('span',{class:'sim-tl',text:'O que dá para gravar'}),seg.t.map(t=>h('span',{class:'sim-task',text:t})));
+  // equipe
+  const team=h('div',{class:'sim-team'});
+  const pN=h('b',{class:'sim-n'});
+  const stepper=(k,min,max,el)=>h('div',{class:'sim-step'},
+    h('button',{type:'button','aria-label':'Menos',onclick:()=>{v[k]=Math.max(min,v[k]-1);simSave();upd();},text:'−'}),el,
+    h('button',{type:'button','aria-label':'Mais',onclick:()=>{v[k]=Math.min(max,v[k]+1);simSave();upd();},text:'+'}));
+  const teamCard=h('section',{class:'sim-card'},h('div',{class:'sim-row'},h('h3',{text:'Pessoas gravando'}),stepper('p',1,30,pN)),team,
+    h('p',{class:'sim-hint',text:'Cada pessoa usa o próprio celular preso na cabeça e trabalha normalmente.'}));
+  // horas por dia
+  const hrsBtns=[2,4,6,8].map(n=>h('button',{type:'button',class:'sim-seg','aria-pressed':'false',onclick:()=>{v.h=n;simSave();upd();},text:n+' h'}));
+  const dN=h('b',{class:'sim-n'});
+  const dRange=h('input',{type:'range',min:'8',max:'26',step:'1',value:String(v.d),class:'sim-range','aria-label':'Dias no mês',oninput:e=>{v.d=+e.target.value;simSave();upd();}});
+  const timeCard=h('section',{class:'sim-card'},
+    h('div',{class:'sim-row'},h('h3',{text:'Horas por dia, por pessoa'})),h('div',{class:'sim-segs eq'},hrsBtns),
+    h('div',{class:'sim-row',style:'margin-top:6px'},h('h3',{text:'Dias no mês'}),dN),dRange);
+  // bônus
+  const ring=sv('circle',{cx:'50',cy:'50',r:'42',class:'sim-ring-v',pathLength:'100','stroke-dasharray':'0 100'});
+  const ringTxt=h('div',{class:'sim-ring-t'});
+  const bonusTitle=h('h3');const bonusTxt=h('p',{class:'sim-hint'});
+  const bonusCard=h('section',{class:'sim-card sim-bonus'},
+    h('div',{class:'sim-ring'},sv('svg',{viewBox:'0 0 100 100','aria-hidden':'true'},sv('circle',{cx:'50',cy:'50',r:'42',class:'sim-ring-bg'}),ring),ringTxt),
+    h('div',{style:'min-width:0'},h('span',{class:'sim-tl',text:'Bônus de início'}),bonusTitle,bonusTxt));
+  // repasse
+  const repN=h('b',{class:'sim-n'});
+  const repRange=h('input',{type:'range',min:'0',max:'10',step:'1',value:String(v.rep),class:'sim-range','aria-label':'Repasse por hora para quem grava',oninput:e=>{v.rep=+e.target.value;simSave();upd();}});
+  const repPerson=h('b',{class:'sim-hl'}),repCo=h('b',{class:'sim-hl'});
+  const repCard=h('section',{class:'sim-card'},h('div',{class:'sim-row'},h('h3',{text:'Repasse por hora'}),repN),repRange,
+    h('div',{class:'sim-split'},
+      h('div',null,h('span',{class:'sim-tl',text:'Cada pessoa ganha a mais'}),repPerson,h('small',{text:'por mês'})),
+      h('div',null,h('span',{class:'sim-tl',text:'Fica para a empresa'}),repCo,h('small',{text:'por mês'}))),
+    h('p',{class:'sim-hint',text:'Sugestão: repassar parte por hora gravada. A equipe se anima e grava mais.'}));
+  // 3 meses
+  const bars=h('div',{class:'sim-bars'});
+  const growCard=h('section',{class:'sim-card'},h('div',{class:'sim-row'},h('h3',{text:'Somando os meses'})),bars);
+  // como funciona
+  const step=(ico,t,d)=>h('div',{class:'sim-how'},h('span',{class:'sim-ico',html:ico}),h('div',null,h('b',{text:t}),h('small',{text:d})));
+  const how=h('section',{class:'sim-card'},h('h3',{text:'Como funciona'}),
+    step('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="16" rx="2"/><path d="M4 21c2-2 5-3 8-3s6 1 8 3"/></svg>','Celular na cabeça','A gente leva o suporte e ensina em 10 minutos.'),
+    step('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L12 19l-4 1 1-4 7.7-7.7"/><path d="m2 22 4-4"/></svg>','Trabalho normal','A equipe grava o próprio trabalho, em pé e com as mãos.'),
+    step('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg>','Recebe por hora','A empresa recebe por cada hora de vídeo aprovada.'));
+  // ajustes (para o Miguel)
+  const fld=(k,lb)=>h('label',null,lb,h('input',{type:'number',inputmode:'numeric',min:'0',value:String(v[k]),oninput:e=>{v[k]=parseFloat(e.target.value)||0;simSave();upd();}}));
+  const adj=h('details',{class:'sim-adj'},h('summary',{text:'Ajustes'}),h('div',{class:'site-nums',style:'grid-template-columns:repeat(3,minmax(0,1fr))'},fld('r','R$ por hora'),fld('mh','Meta (h, 2 sem.)'),fld('mb','Bônus (R$)')));
+
+  function upd(){const hrM=v.p*v.h*v.d,mon=hrM*v.r,two=v.p*v.h*Math.min(10,Math.round(v.d/2)),ok=two>=v.mh,pct=Math.min(100,v.mh?two/v.mh*100:0);
+    simCount(big,mon);sub.textContent=Math.round(hrM).toLocaleString('pt-BR')+' horas no mês · '+brl(mon*12)+' por ano';
+    pN.textContent=String(v.p);
+    team.replaceChildren(...Array.from({length:Math.max(10,Math.min(30,Math.ceil(v.p/10)*10))},(_,i)=>personIcon(i<v.p)));
+    hrsBtns.forEach((b,i)=>b.setAttribute('aria-pressed',String([2,4,6,8][i]===v.h)));
+    dN.textContent=v.d+' dias';
+    ring.setAttribute('stroke-dasharray',pct.toFixed(1)+' 100');bonusCard.classList.toggle('hit',ok);
+    ringTxt.replaceChildren(h('b',{text:Math.round(two)+' h'}),h('small',{text:'de '+v.mh+' h'}));
+    bonusTitle.textContent=ok?'Bate a meta: +'+brl(v.mb):'Faltam '+Math.round(v.mh-two)+' h para +'+brl(v.mb);
+    bonusTxt.textContent='Bate '+v.mh+' horas aprovadas nas 2 primeiras semanas e ganha '+brl(v.mb)+' a mais.';
+    const rep=Math.min(v.rep,v.r);repN.textContent=brl(rep);repPerson.textContent=brl(rep*v.h*v.d);repCo.textContent=brl((v.r-rep)*hrM);
+    const ms=[1,2,3].map(m=>mon*m+(ok?v.mb:0)),mx=ms[2]||1;
+    bars.replaceChildren(...ms.map((x,i)=>h('div',{class:'sim-bar'},h('span',{class:'sim-bv',text:brl(x)}),h('i',{style:'height:'+Math.max(8,Math.round(x/mx*100))+'%'}),h('small',{text:(i+1)+(i?' meses':' mês')}))));}
+  el.append(hero,segRow,tasks,teamCard,timeCard,bonusCard,repCard,growCard,how,adj);upd();}
+
 function todoRow(l,sub){return h('button',{class:'todo',type:'button',onclick:()=>openLead(l.id)},h('span',{style:'min-width:0'},h('span',{class:'t',text:l.name}),h('span',{class:'s',text:sub})),h('span',{class:'go',text:'›'}));}
 function renderHoje(){const el=document.getElementById('hoje');el.replaceChildren();
   document.getElementById('hoje-date').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -1257,7 +1430,7 @@ function renderHoje(){const el=document.getElementById('hoje');el.replaceChildre
   // conversas quentes
   const hot=DB.leads.filter(l=>['respondeu','reuniao'].includes(l.stage)&&!dueState(l));
   if(hot.length){const b2=h('div',{class:'panel'},h('h3',{text:'Em conversa ('+hot.length+')'}));for(const l of hot.slice(0,6))b2.append(todoRow(l,stageOf(l.stage).label+(l.next?' · retorno '+fmt(l.next):' · sem retorno marcado')));el.append(b2);}
-  el.append(simPanel());}
+  el.append(h('button',{class:'btn primary',type:'button',onclick:()=>switchTab('sim'),text:'Abrir o simulador'}));}
 function renderLocais(){const el=document.getElementById('locais');el.replaceChildren();el.append(metaPanel(false));
   el.append(h('p',{class:'hint',style:'margin:0 2px',text:'O contrato não aceita: trabalho sentado ou repetitivo, dirigindo, ou gravação em residência.'}));
   const ls=sites().sort((a,b)=>SITE_ST.indexOf(b.stage)-SITE_ST.indexOf(a.stage));
@@ -1281,10 +1454,10 @@ function renderMais(){const el=document.getElementById('mais');el.replaceChildre
 const SUBTAB={msgs:1,backup:1,solo:1,events:1};
 for(const k of Object.keys(SUBTAB)){const hd=document.querySelector('#screen-'+k+' .screen-head-in');if(hd)hd.prepend(h('button',{class:'back-mais',type:'button',onclick:()=>switchTab('mais'),text:'‹ Mais'}));}
 
-function switchTab(tab){UI.tab=tab;UI.arm=null;const hl=SUBTAB[tab]?'mais':tab;
+function switchTab(tab){UI.tab=tab;if(tab!=='sim'&&typeof SIM!=='undefined'&&SIM.show){SIM.show=false;document.body.classList.remove('sim-showon');}UI.arm=null;const hl=SUBTAB[tab]?'mais':tab;
   for(const t of document.querySelectorAll('.tab'))t.setAttribute('aria-selected',String(t.dataset.tab===hl));
-  for(const id of ['hoje','leads','rua','locais','mais','msgs','backup','events','solo'])document.getElementById('screen-'+id).hidden=tab!==id;
-  if(tab==='hoje')renderHoje();if(tab==='locais')renderLocais();if(tab==='mais')renderMais();
+  for(const id of ['hoje','leads','rua','sim','locais','mais','msgs','backup','events','solo'])document.getElementById('screen-'+id).hidden=tab!==id;
+  if(tab==='hoje')renderHoje();if(tab==='sim')renderSim();if(tab==='locais')renderLocais();if(tab==='mais')renderMais();
   if(tab==='rua')renderRua();if(tab==='solo')renderSolo();if(tab==='backup')renderResults();if(tab==='events')renderEvents();
   document.getElementById('fab').hidden=tab!=='leads'||UI.mode==='disc';
   if(tab==='leads')renderLeads();if(tab==='msgs')renderTpls();document.getElementById('scroller').scrollTop=0;}
