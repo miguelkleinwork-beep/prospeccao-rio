@@ -232,7 +232,7 @@ label.f.wide{grid-column:1 / -1}
 .rua-tag{display:inline-block;font:600 11px var(--f-body);padding:2px 7px;border-radius:6px;background:var(--sunk);color:var(--muted);margin-right:4px}
 .rua-tag.ok{background:var(--accent-soft);color:var(--accent)}
 .rua-tag.warn{background:var(--warn-soft);color:var(--warn)}
-.rua-pin{width:26px;height:26px;border-radius:50%;background:#13201C;color:#fff;display:grid;place-items:center;font:700 12px "IBM Plex Mono",monospace;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rua-pin{width:26px;height:26px;border-radius:50%;background:#1D1D1F;color:#fff;display:grid;place-items:center;font:700 13px Barlow,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .rua-pin.done{background:#16775F}
 .vsheet{position:fixed;inset:0;z-index:1000;background:rgba(10,18,15,.45);display:flex;align-items:flex-end;justify-content:center}
 .vsheet[hidden]{display:none}
@@ -293,6 +293,20 @@ label.f.wide{grid-column:1 / -1}
 .tab[aria-selected="true"]{color:var(--ink)!important}
 .meta-panel{position:relative;overflow:hidden}
 .meta-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--aurora)}
+.rua-mapw{position:relative}
+.rua-fsbtn{position:absolute;top:10px;right:10px;z-index:800;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.rua-fsbar{display:none}
+.rua-mapw.full{position:fixed;inset:0;z-index:950;background:var(--bg)}
+.rua-mapw.full .rua-map{height:100%;border-radius:0;border:0}
+.rua-mapw.full .rua-fsbtn{top:calc(var(--safe-t) + 12px)}
+.rua-mapw.full .rua-fsbar{display:flex;position:absolute;left:10px;right:10px;bottom:calc(var(--safe-b) + 12px);z-index:800;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.rua-fsbar b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rua-fsbar small{color:var(--muted);font-size:12px}
+body.rua-fullon .tabbar{display:none}
+.leaflet-tooltip.rua-lbl{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:600 11.5px var(--f-body);padding:2px 6px;box-shadow:none;white-space:nowrap}
+.leaflet-tooltip.rua-lbl::before{display:none}
+.rua-pop b{font-size:15px}.rua-pop .rua-dl{font-size:12.5px;margin-top:8px}
+.leaflet-popup-content{margin:12px 14px}.leaflet-popup-content-wrapper{border-radius:14px}
+.leaflet-popup-content a.btn{color:var(--ink)}.leaflet-popup-content a.btn.primary{color:var(--accent-ink)}.leaflet-container{font-family:var(--f-body)}
 </style>
 </head>
 <body>
@@ -420,7 +434,7 @@ label.f.wide{grid-column:1 / -1}
       <p class="hint" id="rua-sug-hint" style="margin:12px 0 6px">Melhores horários nos próximos 7 dias (mais lugares abertos):</p>
       <div class="rua-sug" id="rua-sug"></div>
     </div>
-    <div class="rua-map" id="rua-map" role="img" aria-label="Mapa das visitas"></div>
+    <div class="rua-mapw" id="rua-mapw"><div class="rua-map" id="rua-map" role="img" aria-label="Mapa das visitas"></div><div class="rua-fsbar" id="rua-fsbar"></div><button class="rua-fsbtn" id="rua-fsbtn" type="button">Tela cheia</button></div>
     <p class="hint" id="rua-status" style="margin:0 2px"></p>
     <div class="row" id="rua-actions" style="flex-wrap:wrap;gap:8px"></div>
     <div class="panel"><h3 id="rua-list-title">Rota</h3><div id="rua-list"></div></div>
@@ -1068,16 +1082,21 @@ function renderPlan(){const box=document.getElementById('rua-plan');if(!box)retu
   if(!RUA.day||!days.find(p=>p.d===RUA.day))RUA.day=days[0].d;
   const chips=h('div',{class:'chips'},...days.map(p=>{const dd=ruaDate(p.d);return h('button',{class:'chip',type:'button','aria-pressed':String(p.d===RUA.day),onclick:()=>{RUA.day=p.d;RUA.block=null;renderRua(true);}},RUA_DN[dd.getDay()]+' '+z(dd.getDate())+'/'+z(dd.getMonth()+1),h('span',{class:'c',text:String(p.items.filter(i=>i.t!=='ev').length)}));}));
   box.append(chips);const day=days.find(p=>p.d===RUA.day);
+  const hasV=day.items.some(i=>i.t==='visit');if(!RUA.block&&!RUA.free&&hasV)RUA.block={d:day.d,k:'all'};
   const tl=h('div',{class:'rua-tl'});
+  if(hasV){const onAll=RUA.block&&RUA.block.d===day.d&&RUA.block.k==='all';const nAll=ruaPool().filter(l=>day.items.some(i=>i.t==='visit'&&i.areas.includes(ruaArea(l)))).length;
+    tl.append(h('button',{class:'rua-blk',type:'button','aria-pressed':String(!!onAll),onclick:()=>{RUA.free=false;RUA.block={d:day.d,k:'all'};RUA.open=null;renderRua(true);}},h('span',{class:'tm',text:'Dia todo'}),h('span',{style:'flex:1;min-width:0'},h('b',{text:'Rota com todos os lugares do dia'}),h('small',{text:'Todos os blocos de visita em sequência'})),h('span',{class:'n',text:nAll+' lugares'})));}
   day.items.forEach((it,k)=>{const time=ruaFmtH(it.a)+'–'+ruaFmtH(it.b);
     if(it.t==='ev'){tl.append(h('div',{class:'rua-ev'},h('span',{class:'tm',text:time}),h('span',{text:it.title})));return;}
     const n=it.t==='visit'?ruaPool().filter(l=>it.areas.includes(ruaArea(l))).length:ruaCallList().length;
     const on=RUA.block&&RUA.block.d===day.d&&RUA.block.k===k;
-    tl.append(h('button',{class:'rua-blk'+(it.t==='calls'?' calls':''),type:'button','aria-pressed':String(!!on),onclick:()=>{RUA.block=on?null:{d:day.d,k};renderRua(true);document.getElementById('rua-map').scrollIntoView({behavior:'smooth',block:'start'});}},
+    tl.append(h('button',{class:'rua-blk'+(it.t==='calls'?' calls':''),type:'button','aria-pressed':String(!!on),onclick:()=>{RUA.free=false;RUA.open=null;RUA.block=on?{d:day.d,k:'all'}:{d:day.d,k};renderRua(true);document.getElementById('rua-mapw').scrollIntoView({behavior:'smooth',block:'start'});}},
       h('span',{class:'tm',text:time}),h('span',{style:'flex:1;min-width:0'},h('b',{text:it.title}),h('small',{text:it.goal||''})),h('span',{class:'n',text:n+(it.t==='visit'?' lugares':' ligações')})));});
-  box.append(tl);}
+  box.append(tl,h('button',{class:'btn sm',type:'button',style:'align-self:flex-start;margin-top:4px',onclick:()=>{RUA.free=true;RUA.block=null;RUA.open=null;renderRua(true);},text:'Escolher outro bairro'}));}
 function ruaCallList(){return DB.leads.filter(l=>['respondeu','enviada','reuniao'].includes(l.stage)&&l.phone&&!CLOSED.includes(l.stage)&&l.segment!=='Autônomo').sort((a,b)=>(a.stage==='respondeu'||a.stage==='reuniao'?0:1)-(b.stage==='respondeu'||b.stage==='reuniao'?0:1));}
-function ruaCurBlock(){if(!RUA.block)return null;const day=PLAN.find(p=>p.d===RUA.block.d);return day?{...day.items[RUA.block.k],date:day.d}:null;}
+function ruaCurBlock(){if(!RUA.block)return null;const day=PLAN.find(p=>p.d===RUA.block.d);if(!day)return null;
+  if(RUA.block.k==='all'){const parts=day.items.filter(i=>i.t==='visit');if(!parts.length)return null;return {t:'visit',all:true,parts,areas:[...new Set(parts.flatMap(p=>p.areas))],a:Math.min(...parts.map(p=>p.a)),b:Math.max(...parts.map(p=>p.b)),title:'Todas as visitas do dia',date:day.d};}
+  return {...day.items[RUA.block.k],date:day.d};}
 function ruaInfoRows(l,dow){const z_=sizeOf(l),so=SIZES.find(x=>x.id===z_);const who=ruaWho(l);const last=(l.history||[]).slice(-1)[0];
   const rows=[['Setor',l.segment],SEG_TIP[l.segment]?['Onde gravar',SEG_TIP[l.segment]]:null,['Pessoas',l.people?l.people+' (confirmado)':so.hint+(l.size?'':' (estimado)')],['Procurar',who||'o dono ou responsável'],
     ['Horário',dow!=null?ruaHoursTxt(l,dow):((l.info||{}).hours||'não informado')],['Endereço',(l.info||{}).address||ruaArea(l)],['Telefone',l.phone||'—'],['Estágio',stageOf(l.stage).label],
@@ -1105,18 +1124,22 @@ function renderRua(keepMap){
   document.getElementById('rua-free').hidden=!!blk;
   const list=document.getElementById('rua-list');list.replaceChildren();const act=document.getElementById('rua-actions');act.replaceChildren();
   if(blk&&blk.t==='calls'){const cl=ruaCallList();document.getElementById('rua-list-title').textContent=blk.title;ruaStatus(cl.length+' empresas para ligar · toque para ver os detalhes');
-    document.getElementById('rua-map').hidden=true;cl.forEach((l,i)=>list.append(ruaStop(l,i,null,null,false)));document.getElementById('rua-pitch').textContent=RUA_PITCH;return;}
-  document.getElementById('rua-map').hidden=false;
-  let sel,all,label;
-  if(blk){const d=ruaDate(blk.date);sel={d,i:-1,a:blk.a,b:blk.b};all=pool.filter(l=>blk.areas.includes(ruaArea(l))&&(!RUA.seg||l.segment===RUA.seg));label=blk.title+' · '+RUA_DN[d.getDay()]+' '+z(d.getDate())+'/'+z(d.getMonth()+1)+', '+ruaFmtH(blk.a)+' às '+ruaFmtH(blk.b);}
+    document.getElementById('rua-mapw').hidden=true;cl.forEach((l,i)=>list.append(ruaStop(l,i,null,null,false)));document.getElementById('rua-pitch').textContent=RUA_PITCH;return;}
+  document.getElementById('rua-mapw').hidden=false;
+  let sel,all,label,win=null;
+  if(blk){const d=ruaDate(blk.date);sel={d,i:-1,a:blk.a,b:blk.b};const parts=blk.all?blk.parts:[blk];win={};
+    all=[];for(const pt of parts)for(const l of pool)if(pt.areas.includes(ruaArea(l))&&(!RUA.seg||l.segment===RUA.seg)&&!win[l.id]){win[l.id]=[pt.a,pt.b];all.push(l);}
+    label=blk.title+' · '+RUA_DN[d.getDay()]+' '+z(d.getDate())+'/'+z(d.getMonth()+1)+', '+ruaFmtH(blk.a)+' às '+ruaFmtH(blk.b);}
   else{const sug=ruaSuggest();sel=RUA.slot&&sug.find(s=>s.i===RUA.slot.i&&s.a===RUA.slot.a)||sug[0]||null;RUA.slot=sel;
     document.getElementById('rua-sug').replaceChildren(...sug.map(s=>h('button',{type:'button','aria-pressed':String(s===sel),onclick:()=>{RUA.slot=s;renderRua(true);}},h('span',{text:ruaDayLbl(s.d,s.i)+', '+s.a+'h às '+s.b+'h'}),h('span',{class:'n',text:s.n+' abertos'}))));
     document.getElementById('rua-sug-hint').textContent=sug.length?'Melhores horários nos próximos 7 dias:':'Nenhum horário conhecido aqui: confira antes de ir.';
     all=ruaInBairro();label=sel?'Rota de '+ruaDayLbl(sel.d,sel.i).toLowerCase()+', '+sel.a+'h às '+sel.b+'h':'Lugares em '+RUA.bairro;}
   const dow=sel?sel.d.getDay():null;
-  const isOpen=l=>sel?ruaOpen(l,dow,sel.a*60,sel.b*60):null;
-  const stops=sel?all.filter(l=>isOpen(l)===true).concat(all.filter(l=>isOpen(l)===null)):all;const closedN=sel?all.filter(l=>isOpen(l)===false).length:0;
-  const {order,km}=ruaRoute(stops);const nOpen=stops.filter(l=>isOpen(l)).length;
+  const isOpen=l=>{if(!sel)return null;const w=win&&win[l.id]||[sel.a,sel.b];return ruaOpen(l,dow,w[0]*60,w[1]*60);};
+  let order=[],km=0;const closedN=sel?all.filter(l=>isOpen(l)===false).length:0;
+  const groups=blk&&blk.all?blk.parts.map(pt=>all.filter(l=>win[l.id][0]===pt.a&&win[l.id][1]===pt.b)):[all];
+  for(const gl of groups){const st=sel?gl.filter(l=>isOpen(l)===true).concat(gl.filter(l=>isOpen(l)===null)):gl;const r=ruaRoute(st);order=order.concat(r.order);km+=r.km;}
+  const stops=order;const nOpen=stops.filter(l=>isOpen(l)).length;
   document.getElementById('rua-list-title').textContent=label;
   const miss=all.filter(l=>ruaGeo(l)===undefined).length;
   ruaStatus([sel?nOpen+' abertos':'',sel&&order.length-nOpen?(order.length-nOpen)+' sem horário':'',closedN?closedN+' fechados nesse horário (fora da rota)':'',km?'~'+km.toFixed(1).replace('.',',')+' km a pé':'',miss?'localizando '+miss+' no mapa…':''].filter(Boolean).join(' · ')+(order.length?' · toque num lugar para ver tudo':''));
@@ -1125,18 +1148,32 @@ function renderRua(keepMap){
   if(!order.length)list.append(h('p',{class:'hint',text:'Nenhum lugar aberto nesse horário aqui.'}));
   order.forEach((l,i)=>list.append(ruaStop(l,i,dow,isOpen(l),true)));
   document.getElementById('rua-pitch').textContent=RUA_PITCH;{const rs=document.getElementById('rua-sim');if(!rs.firstChild)rs.append(simPanel());}
-  ruaDrawMap(order);
+  RUA.order=order;RUA.dow=dow;RUA.isOpen=isOpen;RUA.label=label;ruaDrawMap(order);
   if(miss&&!RUA.geoBusy)ruaGeocode(all);}
 
+function ruaPopup(l,i){const g=ruaGeo(l),dest=g?g.lat+','+g.lon:'';const so=SIZES.find(x=>x.id===sizeOf(l));const who=ruaWho(l);
+  const rows=[['Setor',l.segment],['Pessoas',l.people?l.people+' (confirmado)':so.hint+' (estimado)'],['Procurar',who||'o dono ou responsável'],['Horário',RUA.dow!=null?ruaHoursTxt(l,RUA.dow):((l.info||{}).hours||'não informado')],['Endereço',(l.info||{}).address||ruaArea(l)],['Estágio',stageOf(l.stage).label],SEG_TIP[l.segment]?['Onde gravar',SEG_TIP[l.segment]]:null].filter(Boolean);
+  const el=h('div',{class:'rua-pop'},h('b',{text:(i+1)+'. '+l.name}),h('dl',{class:'rua-dl'},...rows.flatMap(([k,v])=>[h('dt',{text:k}),h('dd',{text:v})])),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:8px'},h('button',{class:'btn sm primary',type:'button',onclick:()=>ruaVisit(l),text:'Registrar visita'}),
+      dest?h('a',{class:'btn sm',href:'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+dest,target:'_blank',rel:'noopener',text:'Como chegar'}):null,
+      l.phone?h('a',{class:'btn sm',href:'tel:+'+phoneDigits(l.phone),text:'Ligar'}):null,l.phone&&isMobileNum(l.phone)?h('a',{class:'btn sm',href:waLink(l,''),target:'_blank',rel:'noopener',text:'WhatsApp'}):null));
+  return el;}
+function ruaFull(on){const w=document.getElementById('rua-mapw');RUA.full=on;w.classList.toggle('full',on);document.body.classList.toggle('rua-fullon',on);
+  document.getElementById('rua-fsbtn').textContent=on?'Fechar':'Tela cheia';ruaDrawMap(RUA.order||[]);}
 async function ruaDrawMap(order){try{await ruaLoadLeaflet();}catch(e){document.getElementById('rua-map').textContent='Sem conexão para carregar o mapa.';return;}
   const el=document.getElementById('rua-map');if(!RUA.map){RUA.map=window.L.map(el,{zoomControl:false,attributionControl:true}).setView([-22.91,-43.2],12);
-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(RUA.map);RUA.layer=window.L.layerGroup().addTo(RUA.map);}
-  setTimeout(()=>RUA.map.invalidateSize(),50);RUA.layer.clearLayers();const pts=[];
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(RUA.map);RUA.layer=window.L.layerGroup().addTo(RUA.map);
+    document.getElementById('rua-fsbtn').onclick=()=>ruaFull(!RUA.full);}
+  const bar=document.getElementById('rua-fsbar');bar.replaceChildren(h('div',{style:'min-width:0'},h('b',{text:RUA.label||'Rota'}),h('small',{text:order.length+' lugares · toque num número para ver tudo'})),order.length?h('a',{class:'btn sm primary',href:ruaDirLink(order),target:'_blank',rel:'noopener',text:'Google Maps'}):null);
+  setTimeout(()=>RUA.map.invalidateSize(),60);RUA.layer.clearLayers();const pts=[];
   order.forEach((l,i)=>{const g=ruaGeo(l);if(!g)return;pts.push([g.lat,g.lon]);
     const ic=window.L.divIcon({className:'',html:'<div class="rua-pin'+(ruaVisitedToday(l)?' done':'')+'">'+(i+1)+'</div>',iconSize:[26,26],iconAnchor:[13,13]});
-    window.L.marker([g.lat,g.lon],{icon:ic,title:l.name}).addTo(RUA.layer).bindTooltip(l.name+' · '+l.segment,{direction:'top',offset:[0,-12]}).on('click',()=>{RUA.open=l.id;renderRua(true);setTimeout(()=>{const e=document.getElementById('stop-'+l.id);e&&e.scrollIntoView({behavior:'smooth',block:'center'});},80);});});
-  if(pts.length>1)window.L.polyline(pts,{color:'#16775F',weight:3,opacity:.6,dashArray:'6 6'}).addTo(RUA.layer);
-  if(pts.length)RUA.map.fitBounds(pts,{padding:[30,30],maxZoom:16});}
+    const m=window.L.marker([g.lat,g.lon],{icon:ic,title:l.name}).addTo(RUA.layer);
+    m.bindTooltip(l.name,{direction:'right',offset:[12,0],permanent:!!RUA.full,className:'rua-lbl'});
+    m.bindPopup(()=>ruaPopup(l,i),{maxWidth:300,minWidth:240,autoPanPadding:[20,80]});
+    if(!RUA.full)m.on('click',()=>{RUA.open=l.id;});});
+  if(pts.length>1)window.L.polyline(pts,{color:'#6366F1',weight:4,opacity:.75}).addTo(RUA.layer);
+  const fit=()=>{RUA.map.invalidateSize();if(pts.length)RUA.map.fitBounds(pts,{padding:RUA.full?[70,50]:[30,30],maxZoom:16});};fit();setTimeout(fit,120);}
 
 /* registrar visita */
 const RUA_OUT=[{id:'topou',label:'Topou!',stage:'topou',days:1},{id:'interesse',label:'Tem interesse',stage:'reuniao',days:2},{id:'pensar',label:'Vai pensar',stage:'respondeu',days:3},{id:'voltar',label:'Dono não estava',stage:null,days:2},{id:'nao',label:'Sem interesse',stage:'perdido',days:0},{id:'fechado',label:'Fechado / não existe',stage:'perdido',days:0},{id:'outro',label:'Outro',stage:null,days:3}];
