@@ -215,7 +215,7 @@ label.f.wide{grid-column:1 / -1}
   .card,.chip,.btn,.stage-btn{transition:transform .1s, background .15s, border-color .15s}
 }
 /* rua: visitas porta a porta */
-.rua-map{position:relative;z-index:0;height:300px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--sunk)}
+.rua-map{position:relative;z-index:0;height:340px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--sunk)}
 .rua-sel{display:flex;gap:8px;flex-wrap:wrap}
 .rua-sel select{flex:1;min-width:120px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 12px;font:600 14px var(--f-body)}
 .rua-sug{display:flex;flex-direction:column;gap:8px}
@@ -424,6 +424,8 @@ body.rua-fullon .tabbar{display:none}
 <div id="screen-rua" hidden>
   <header class="screen-head"><div class="screen-head-in"><h1>Rua</h1><p>Sua semana de visitas: toque num bloco para ver a rota, quem procurar e os detalhes de cada lugar.</p></div></header>
   <div class="wrap stack">
+    <div class="rua-mapw" id="rua-mapw"><div class="rua-map" id="rua-map" role="img" aria-label="Mapa das visitas"></div><div class="rua-fsbar" id="rua-fsbar"></div><button class="rua-fsbtn" id="rua-fsbtn" type="button">Tela cheia</button></div>
+    <p class="hint" id="rua-maplbl" style="margin:-4px 2px 0"></p>
     <div class="panel"><h3>Minha semana</h3><div id="rua-plan"></div></div>
     <div class="panel" id="rua-free">
       <h3>Ou escolha um bairro</h3>
@@ -434,7 +436,7 @@ body.rua-fullon .tabbar{display:none}
       <p class="hint" id="rua-sug-hint" style="margin:12px 0 6px">Melhores horários nos próximos 7 dias (mais lugares abertos):</p>
       <div class="rua-sug" id="rua-sug"></div>
     </div>
-    <div class="rua-mapw" id="rua-mapw"><div class="rua-map" id="rua-map" role="img" aria-label="Mapa das visitas"></div><div class="rua-fsbar" id="rua-fsbar"></div><button class="rua-fsbtn" id="rua-fsbtn" type="button">Tela cheia</button></div>
+    
     <p class="hint" id="rua-status" style="margin:0 2px"></p>
     <div class="row" id="rua-actions" style="flex-wrap:wrap;gap:8px"></div>
     <div class="panel"><h3 id="rua-list-title">Rota</h3><div id="rua-list"></div></div>
@@ -1090,7 +1092,7 @@ function renderPlan(){const box=document.getElementById('rua-plan');if(!box)retu
     if(it.t==='ev'){tl.append(h('div',{class:'rua-ev'},h('span',{class:'tm',text:time}),h('span',{text:it.title})));return;}
     const n=it.t==='visit'?ruaPool().filter(l=>it.areas.includes(ruaArea(l))).length:ruaCallList().length;
     const on=RUA.block&&RUA.block.d===day.d&&RUA.block.k===k;
-    tl.append(h('button',{class:'rua-blk'+(it.t==='calls'?' calls':''),type:'button','aria-pressed':String(!!on),onclick:()=>{RUA.free=false;RUA.open=null;RUA.block=on?{d:day.d,k:'all'}:{d:day.d,k};renderRua(true);document.getElementById('rua-mapw').scrollIntoView({behavior:'smooth',block:'start'});}},
+    tl.append(h('button',{class:'rua-blk'+(it.t==='calls'?' calls':''),type:'button','aria-pressed':String(!!on),onclick:()=>{RUA.free=false;RUA.open=null;RUA.block=on?{d:day.d,k:'all'}:{d:day.d,k};renderRua(true);document.getElementById('scroller').scrollTo({top:0,behavior:'smooth'});}},
       h('span',{class:'tm',text:time}),h('span',{style:'flex:1;min-width:0'},h('b',{text:it.title}),h('small',{text:it.goal||''})),h('span',{class:'n',text:n+(it.t==='visit'?' lugares':' ligações')})));});
   box.append(tl,h('button',{class:'btn sm',type:'button',style:'align-self:flex-start;margin-top:4px',onclick:()=>{RUA.free=true;RUA.block=null;RUA.open=null;renderRua(true);},text:'Escolher outro bairro'}));}
 function ruaCallList(){return DB.leads.filter(l=>['respondeu','enviada','reuniao'].includes(l.stage)&&l.phone&&!CLOSED.includes(l.stage)&&l.segment!=='Autônomo').sort((a,b)=>(a.stage==='respondeu'||a.stage==='reuniao'?0:1)-(b.stage==='respondeu'||b.stage==='reuniao'?0:1));}
@@ -1124,7 +1126,7 @@ function renderRua(keepMap){
   document.getElementById('rua-free').hidden=!!blk;
   const list=document.getElementById('rua-list');list.replaceChildren();const act=document.getElementById('rua-actions');act.replaceChildren();
   if(blk&&blk.t==='calls'){const cl=ruaCallList();document.getElementById('rua-list-title').textContent=blk.title;ruaStatus(cl.length+' empresas para ligar · toque para ver os detalhes');
-    document.getElementById('rua-mapw').hidden=true;cl.forEach((l,i)=>list.append(ruaStop(l,i,null,null,false)));document.getElementById('rua-pitch').textContent=RUA_PITCH;return;}
+    document.getElementById('rua-mapw').hidden=true;document.getElementById('rua-maplbl').textContent='';cl.forEach((l,i)=>list.append(ruaStop(l,i,null,null,false)));document.getElementById('rua-pitch').textContent=RUA_PITCH;return;}
   document.getElementById('rua-mapw').hidden=false;
   let sel,all,label,win=null;
   if(blk){const d=ruaDate(blk.date);sel={d,i:-1,a:blk.a,b:blk.b};const parts=blk.all?blk.parts:[blk];win={};
@@ -1148,7 +1150,7 @@ function renderRua(keepMap){
   if(!order.length)list.append(h('p',{class:'hint',text:'Nenhum lugar aberto nesse horário aqui.'}));
   order.forEach((l,i)=>list.append(ruaStop(l,i,dow,isOpen(l),true)));
   document.getElementById('rua-pitch').textContent=RUA_PITCH;{const rs=document.getElementById('rua-sim');if(!rs.firstChild)rs.append(simPanel());}
-  RUA.order=order;RUA.dow=dow;RUA.isOpen=isOpen;RUA.label=label;ruaDrawMap(order);
+  RUA.order=order;RUA.dow=dow;RUA.isOpen=isOpen;RUA.label=label;document.getElementById('rua-maplbl').textContent=label+(order.length?' · '+order.length+' lugares':'');ruaDrawMap(order);
   if(miss&&!RUA.geoBusy)ruaGeocode(all);}
 
 function ruaPopup(l,i){const g=ruaGeo(l),dest=g?g.lat+','+g.lon:'';const so=SIZES.find(x=>x.id===sizeOf(l));const who=ruaWho(l);
