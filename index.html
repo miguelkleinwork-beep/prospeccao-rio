@@ -213,6 +213,36 @@ label.f.wide{grid-column:1 / -1}
   @keyframes slide{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}
   .card,.chip,.btn,.stage-btn{transition:transform .1s, background .15s, border-color .15s}
 }
+/* rua: visitas porta a porta */
+.rua-map{position:relative;z-index:0;height:300px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--sunk)}
+.rua-sel{display:flex;gap:8px;flex-wrap:wrap}
+.rua-sel select{flex:1;min-width:120px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 12px;font:600 14px var(--f-body)}
+.rua-sug{display:flex;flex-direction:column;gap:8px}
+.rua-sug button{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:11px 13px;text-align:left;font:600 14px var(--f-body)}
+.rua-sug button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.rua-sug .n{font:500 12px var(--f-mono);color:var(--muted);white-space:nowrap}
+.rua-stop{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.rua-stop:first-child{border-top:0}
+.rua-num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 13px var(--f-mono)}
+.rua-num.unk{background:var(--sunk);color:var(--muted);border:1px dashed var(--muted)}
+.rua-stop .t{font-weight:600}
+.rua-stop .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.rua-stop .row{margin-top:8px}
+.rua-tag{display:inline-block;font:600 11px var(--f-body);padding:2px 7px;border-radius:6px;background:var(--sunk);color:var(--muted);margin-right:4px}
+.rua-tag.ok{background:var(--accent-soft);color:var(--accent)}
+.rua-tag.warn{background:var(--warn-soft);color:var(--warn)}
+.rua-pin{width:26px;height:26px;border-radius:50%;background:#13201C;color:#fff;display:grid;place-items:center;font:700 12px "IBM Plex Mono",monospace;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rua-pin.done{background:#16775F}
+.vsheet{position:fixed;inset:0;z-index:1000;background:rgba(10,18,15,.45);display:flex;align-items:flex-end;justify-content:center}
+.vsheet[hidden]{display:none}
+.vsheet-in{background:var(--surface);color:var(--ink);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px var(--gut-r) calc(18px + var(--safe-b)) var(--gut-l);max-height:92vh;overflow:auto}
+.vsheet h3{margin:0 0 4px;font:700 18px var(--f-display)}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.vgrid button{border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:12px;padding:14px 10px;font:600 14px var(--f-body)}
+.vgrid button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vfield{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:13px;color:var(--muted)}
+.vfield input,.vfield textarea{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 12px;font:15px var(--f-body)}
+.pitch{white-space:pre-line;font-size:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -308,6 +338,27 @@ label.f.wide{grid-column:1 / -1}
   </div>
 </div>
 
+<!-- RUA (porta a porta) -->
+<div id="screen-rua" hidden>
+  <header class="screen-head"><div class="screen-head-in"><h1>Rua</h1><p>Escolha o bairro e o dia: o app mostra quem está aberto, monta a rota e manda para a sua agenda.</p></div></header>
+  <div class="wrap stack">
+    <div class="panel">
+      <h3>Onde e quando</h3>
+      <div class="rua-sel">
+        <select id="rua-bairro" aria-label="Bairro"></select>
+        <select id="rua-seg" aria-label="Tipo de negócio"></select>
+      </div>
+      <p class="hint" id="rua-sug-hint" style="margin:12px 0 6px">Melhores horários nos próximos 7 dias (mais lugares abertos):</p>
+      <div class="rua-sug" id="rua-sug"></div>
+    </div>
+    <div class="rua-map" id="rua-map" role="img" aria-label="Mapa das visitas"></div>
+    <p class="hint" id="rua-status" style="margin:0 2px"></p>
+    <div class="row" id="rua-actions" style="flex-wrap:wrap;gap:8px"></div>
+    <div class="panel"><h3 id="rua-list-title">Rota</h3><div id="rua-list"></div></div>
+    <details class="panel"><summary style="font-weight:700;cursor:pointer">O que falar na porta (30 segundos)</summary><div class="pitch" id="rua-pitch"></div></details>
+  </div>
+</div>
+<section class="vsheet" id="vsheet" hidden aria-label="Registrar visita"><div class="vsheet-in" id="vsheet-in"></div></section>
 </main>
 
 <!-- LEAD SHEET -->
@@ -321,6 +372,7 @@ label.f.wide{grid-column:1 / -1}
     <button class="tab" role="tab" data-tab="leads" aria-selected="true" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h12"/></svg>Leads</button>
     <button class="tab" role="tab" data-tab="solo" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Autônomos</button>
     <button class="tab" role="tab" data-tab="msgs" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>Mensagens</button>
+    <button class="tab" role="tab" data-tab="rua" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Rua</button>
     <button class="tab" role="tab" data-tab="events" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Eventos</button>
     <button class="tab" role="tab" data-tab="backup" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</button>
   </div>
@@ -371,7 +423,42 @@ const WARM=[{"id": "w-satay", "name": "Satay (Botafogo e Ipanema)", "segment": "
 const SOLO=[{"id": "aut-marido-de-aluguel-carioca", "name": "Marido de Aluguel Carioca", "kind": "Marido de aluguel", "team": false, "phone": "+55 21 97387-3477", "area": "Laranjeiras", "sizeEst": "P", "info": {"address": "R. Paissandu - Laranjeiras", "rating": 5.0, "reviews": 361, "hours": "Seg–Sex 8h–18h", "placeId": "ChIJU6rUIBd_mQAR_es2fi1bTCs"}}, {"id": "aut-marido-de-aluguel-cachambi", "name": "Marido de Aluguel (Cachambi)", "kind": "Marido de aluguel", "team": false, "phone": "+55 21 98589-8060", "area": "Cachambi", "sizeEst": "P", "info": {"address": "R. Menezes Viêira - Cachambi", "rating": 4.9, "reviews": 331, "hours": "Seg–Sex 9h–21h · Sáb 9h–12h", "placeId": "ChIJRXpn83J9mQARvVbRYaLcON0"}}, {"id": "aut-marido-de-aluguel-rio-tijuca", "name": "Marido de aluguel rio (Tijuca)", "kind": "Marido de aluguel", "team": false, "phone": "+55 21 96661-6686", "area": "Tijuca", "sizeEst": "P", "info": {"address": "R. Maestro Vila Lobos, 114/502 - Tijuca", "rating": 4.9, "reviews": 63, "hours": "Todos os dias, 7h30–22h", "placeId": "ChIJb_Ns2m5_mQARBBpqlOvRjAU"}}, {"id": "aut-help-marido-de-aluguel", "name": "Help! Marido de Aluguel", "kind": "Marido de aluguel", "team": false, "phone": "+55 21 99952-8883", "area": "Pitangueiras", "sizeEst": "P", "info": {"address": "Rua Pracinha Cesário Aguiar - Pitangueiras", "rating": 5.0, "reviews": 65, "hours": "Seg–Sáb 8h–18h", "placeId": "ChIJX6ZvJgB5mQARGqg9Zv5DyYk"}}, {"id": "aut-reparofix-marido-de-aluguel", "name": "Reparofix (marido de aluguel)", "kind": "Marido de aluguel", "team": false, "phone": "+55 21 99518-6663", "area": "Tijuca", "sizeEst": "P", "info": {"address": "R. Afonso Pena, 128 - Tijuca", "rating": 4.9, "reviews": 59, "hours": "Seg–Sáb 8h–21h", "placeId": "ChIJ4YZFhxZC_isR29rkjEoaz1s"}}, {"id": "aut-marido-de-aluguel-ipanema", "name": "Marido de aluguel (Ipanema)", "kind": "Marido de aluguel", "team": false, "phone": "+55 21 99845-0639", "area": "Ipanema", "sizeEst": "P", "info": {"address": "R. Visc. de Pirajá, 550 - Sl 412 - Ipanema", "rating": 4.9, "reviews": 53, "hours": "Todos os dias, 8h–18h", "placeId": "ChIJHULIAejVmwAR2G-qLcXJBWo"}}, {"id": "aut-ep-construes-e-reformas", "name": "EP CONSTRUÇÕES E REFORMAS", "kind": "Empreiteiro", "team": true, "phone": "+55 21 99284-6256", "area": "Santo Cristo", "sizeEst": "M", "info": {"address": "R. Equador - Santo Cristo", "rating": 5.0, "reviews": 17, "hours": "Seg–Sex 24h", "placeId": "ChIJ9SPrGvV_mQARlqdecC8yxvc"}}, {"id": "aut-rb-obras-e-reformas", "name": "RB OBRAS E REFORMAS", "kind": "Empreiteiro", "team": true, "phone": "+55 21 99926-3623", "area": "Centro", "sizeEst": "M", "info": {"address": "R. Conselheiro Saraíva, 28 - 1401 - Centro", "rating": 5.0, "reviews": 30, "hours": "Seg–Sex 6h–20h · Sáb 7h–18h · Dom 8h–17h", "placeId": "ChIJC3CpIINjmQAR1Sihdn4v4dc"}}, {"id": "aut-hcfara-construes-e-reformas", "name": "HCFARA Construções e Reformas", "kind": "Empreiteiro", "team": true, "phone": "+55 21 96743-7407", "area": "Centro", "sizeEst": "M", "info": {"address": "Av. Rio Branco, 120 - 11º andar - Centro", "rating": 4.9, "reviews": 82, "hours": "Seg–Sex 8h–20h · Sáb 8h–16h · Dom 8h–14h", "placeId": "ChIJP01socfpmwARxtr-7MpkiOY"}}, {"id": "aut-mary-help-rio-tijuca", "name": "Mary Help Rio Tijuca", "kind": "Agência de diaristas", "team": true, "phone": "+55 21 99373-9832", "area": "Estácio", "sizeEst": "M", "info": {"address": "R. Haddock Lobo, 86 - Sl 205 - Estácio", "rating": 4.5, "reviews": 159, "hours": "Seg–Sex 8h–18h · Sáb 8h–14h", "placeId": "ChIJMdfnn3h_mQARzIEpkw02QZ0"}}, {"id": "aut-smart-cleaning", "name": "Smart Cleaning", "kind": "Agência de diaristas", "team": true, "phone": "+55 21 3500-0442", "area": "Lagoa", "sizeEst": "M", "info": {"address": "R. Humaitá, 275 - Lagoa", "rating": 4.6, "reviews": 384, "hours": "Todos os dias, 11h–23h", "placeId": "ChIJoTscmWTVmwARUx4gNxLbJGw"}}, {"id": "aut-mary-help-rio-centro", "name": "Mary Help - Rio Centro", "kind": "Agência de diaristas", "team": true, "phone": "+55 21 99481-0539", "area": "Centro", "sizeEst": "M", "info": {"address": "Av. Mal. Câmara, 160 - 1107 - Centro - Centro", "rating": 4.7, "reviews": 46, "hours": "Seg–Sex 8h–18h · Sáb 8h–14h", "placeId": "ChIJr9pSd6p_mQARutqKxp0ERu8"}}, {"id": "aut-mary-help-rio-barra-2", "name": "Mary Help - Rio Barra 2", "kind": "Agência de diaristas", "team": true, "phone": "+55 21 3325-1949", "area": "Barra da Tijuca", "sizeEst": "M", "info": {"address": "Edifício Lumina WorkStadion - Av. Embaixador Abelardo Bueno, 3180 - Sala 805 - Barra da Tijuca", "rating": 4.7, "reviews": 146, "hours": "Seg–Sex 8h–18h · Sáb 8:00–10h30", "placeId": "ChIJKVMd9eTbmwARBLdzE32yiV0"}}, {"id": "aut-cristiano-eletricista", "name": "Cristiano Eletricista", "kind": "Eletricista", "team": false, "phone": "+55 21 96568-8232", "area": "Benfica", "sizeEst": "P", "info": {"address": "R. Cap. Félix, 110 - Benfica", "rating": 5.0, "reviews": 344, "hours": "Todos os dias, 24h", "placeId": "ChIJ-zyYoq5_mQARg89P4KmWcvI"}}, {"id": "aut-anjos-eletricista", "name": "Anjos Eletricista", "kind": "Eletricista", "team": false, "phone": "+55 21 98114-5001", "area": "Glória", "sizeEst": "P", "info": {"address": "Rua Benjamin Constant, 149 - Glória", "rating": 4.9, "reviews": 545, "hours": "Seg–Sex 24h", "placeId": "ChIJucjL3Ex_mQARxHhau3BoBBs"}}, {"id": "aut-adilson-santos-eletricista", "name": "Adilson Santos Eletricista", "kind": "Eletricista", "team": false, "phone": "+55 21 98388-8110", "area": "Pilares", "sizeEst": "P", "info": {"address": "R. Jacareí, 214 - Pilares", "rating": 5.0, "reviews": 114, "hours": "Todos os dias, 24h", "placeId": "ChIJk2y0Hap9mQAR3vabt9XJNDc"}}, {"id": "aut-nil-eltrica", "name": "Nil Elétrica", "kind": "Eletricista", "team": false, "phone": "+55 21 97139-7303", "area": "Imperial de São Cristóvão", "sizeEst": "P", "info": {"address": "R. Argentina, n° 146 - Cs 202 - Imperial de São Cristóvão", "rating": 5.0, "reviews": 70, "hours": "Todos os dias, 24h", "placeId": "ChIJQcXXCud_mQARSfAmyfRvR-g"}}, {"id": "aut-carlos-luiz-eletricista", "name": "Carlos Luiz Eletricista", "kind": "Eletricista", "team": false, "phone": "+55 21 99240-1095", "area": "Irajá", "sizeEst": "P", "info": {"address": "R. Carolina Amado, 1060 - Irajá", "rating": 5.0, "reviews": 21, "hours": "Todos os dias, 7h–17h", "placeId": "ChIJG5jvDr5jmQARfEBnd6S8wj0"}}, {"id": "aut-rj-aln-pintura", "name": "RJ ALN (pintura)", "kind": "Pintor", "team": false, "phone": "+55 21 96995-3297", "area": "Copacabana", "sizeEst": "P", "info": {"address": "Rua Carvalho de Mendonça, 12 - sala A 1204 - bloco 2 - Copacabana", "rating": 4.9, "reviews": 65, "hours": "Todos os dias, 7h–20h", "placeId": "ChIJ7a12Gvueky8ROtukWPNQkRM"}}, {"id": "aut-guida-pintura", "name": "Guida Pintura", "kind": "Pintor", "team": false, "phone": "+55 21 99236-3125", "area": "Copacabana", "sizeEst": "P", "info": {"address": "R. Aires Saldanha - Copacabana", "rating": 5.0, "reviews": 23, "hours": "Todos os dias, 24h", "placeId": "ChIJp3JXM7jVmwAR51LmEGPkMqQ"}}, {"id": "aut-pintor-residencial-copacabana", "name": "Pintor residencial (Copacabana)", "kind": "Pintor", "team": false, "phone": "+55 21 97479-1773", "area": "Copacabana", "sizeEst": "P", "info": {"address": "R. Figueiredo de Magalhães, 581 - Copacabana", "rating": 4.6, "reviews": 10, "hours": "Todos os dias, 24h", "placeId": "ChIJQzW9AZtvmQARutc9VQtZUZk"}}, {"id": "aut-gesseiro-profissional-rj", "name": "Gesseiro Profissional RJ", "kind": "Gesso e drywall", "team": false, "phone": "+55 21 99578-7013", "area": "Campo Grande", "sizeEst": "P", "info": {"address": "Rua Campína Grande, 160 - Campo Grande", "rating": 4.9, "reviews": 125, "hours": "Seg–Sex 8h–19h · Sáb 9h–16h", "placeId": "ChIJUXAWyNLhmwARMOu9Ygh9-6k"}}, {"id": "aut-leandro-gesso-e-drywall", "name": "Leandro Gesso e Drywall", "kind": "Gesso e drywall", "team": true, "phone": "+55 21 2593-5244", "area": "Quintino Bocaiúva", "sizeEst": "M", "info": {"address": "R. Franco Vaz, 333 - Quintino Bocaiúva", "rating": 4.9, "reviews": 349, "hours": "Seg–Sex 8h15–17h · Sáb 9:00–11h", "placeId": "ChIJ-7uKpTZ9mQARtwj2FxbpoV4"}}, {"id": "aut-drywall-e-gesso-express", "name": "Drywall e Gesso Express", "kind": "Gesso e drywall", "team": false, "phone": "+55 21 96621-6736", "area": "Barra da Tijuca", "sizeEst": "P", "info": {"address": "Av. Afonso de Taunay, 215B - Barra da Tijuca", "rating": 5.0, "reviews": 19, "hours": "Todos os dias, 24h", "placeId": "ChIJ9UfBzd99mQAR11dFXTJM6T0"}}, {"id": "aut-gesso-jf", "name": "Gesso JF", "kind": "Gesso e drywall", "team": false, "phone": "+55 21 99794-9905", "area": "Anil", "sizeEst": "P", "info": {"address": "Praça soldado Mario kosel filho 182 Anil Jacarepaguá - Anil", "rating": 5.0, "reviews": 157, "hours": "Seg–Sex 7h–17h · Sáb 7h–13h", "placeId": "ChIJB-ctqZ7ZmwARFO7TwswhrKo"}}];
 const SOCIAL=[{"id": "soc-pipa-social", "name": "Pipa Social", "segment": "Cooperativa/ONG", "track": "R", "area": "Botafogo", "phone": "+55 21 2527-7720", "notes": "Rede de artesãs e costureiras de comunidades.", "sizeEst": "M", "info": {"address": "R. Hans Staden, 10 C - Botafogo", "rating": 5.0, "reviews": 45, "hours": "Seg–Sex 9h–18h", "placeId": "ChIJa6Vx8Ph_mQARgrnZq9Fkpyc"}}, {"id": "soc-rede-asta", "name": "Rede Asta", "segment": "Cooperativa/ONG", "track": "R", "area": "Laranjeiras", "phone": "+55 21 98320-2575", "notes": "Rede de artesãs que produzem à mão.", "sizeEst": "M", "info": {"address": "R. Gago Coutinho, 66 - Lj A - Laranjeiras", "rating": 5.0, "reviews": 1, "hours": "Seg–Sex 9h–17h", "placeId": "ChIJ-bvmoAFXzpQRzEAJh2bdOVE"}}, {"id": "soc-coopideal", "name": "COOPIDEAL (cooperativa de catadores)", "segment": "Cooperativa/ONG", "track": "R", "area": "Maria da Graça", "phone": "+55 21 98000-7958", "notes": "Triagem manual de recicláveis.", "sizeEst": "M", "info": {"address": "Rua Miguel Ângelo, 385 Galpão N - Maria da Graça", "rating": 5.0, "reviews": 10, "hours": "Seg–Sex 8h–17h", "placeId": "ChIJOeSZJO19mQARjlOYfMmAFnM"}}, {"id": "soc-coopama", "name": "COOPAMA (cooperativa de reciclagem)", "segment": "Cooperativa/ONG", "track": "R", "area": "Maria da Graça", "phone": "+55 21 3215-7030", "notes": "Avaliações citam demora para responder: melhor ir pessoalmente.", "sizeEst": "M", "info": {"address": "R. Miguel Ângelo, 385 - Maria da Graça", "rating": 4.3, "reviews": 51, "hours": "", "placeId": "ChIJnU12fDp8mQARVviiTHF2Zkc"}}, {"id": "soc-coopfuturo", "name": "COOPFUTURO (central de triagem)", "segment": "Cooperativa/ONG", "track": "R", "area": "Irajá", "phone": "+55 21 99711-1382", "notes": "Central de triagem de recicláveis.", "sizeEst": "M", "info": {"address": "R. Interna, s/n - Irajá", "rating": 5.0, "reviews": 1, "hours": "", "placeId": "ChIJp5orpq98mQARApaCzeaUAmY"}}, {"id": "soc-providencia", "name": "Instituto da Providência", "segment": "Cooperativa/ONG", "track": "R", "area": "Realengo", "phone": "+55 21 3331-0188", "notes": "Cursos profissionalizantes (eletricista, confeitaria): turmas praticando tarefas manuais.", "sizeEst": "M", "info": {"address": "R. Barão do Triunfo, 393 - Realengo", "rating": 4.7, "reviews": 74, "hours": "Seg–Sex 8h–17h", "placeId": "ChIJl0zsWtdhmQARHWpUZ7jw_xI"}}, {"id": "soc-ser-cidadao", "name": "Espaço Ser Cidadão", "segment": "Cooperativa/ONG", "track": "R", "area": "Santa Cruz", "phone": "+55 21 2221-8830", "notes": "Centro de capacitação profissional com cursos gratuitos.", "sizeEst": "M", "info": {"address": "R. Fernanda, 140 - Santa Cruz", "rating": 4.8, "reviews": 375, "hours": "Seg–Sex 8h–17h", "placeId": "ChIJ8w7eRVx_mQARYZSfEjvndSs"}}, {"id": "soc-gastromotiva", "name": "Gastromotiva (Refettorio)", "segment": "Cooperativa/ONG", "track": "R", "area": "Lapa", "phone": "+55 21 4141-1367", "notes": "ONG de gastronomia social: cozinha e formação de cozinheiros.", "sizeEst": "M", "info": {"address": "R. da Lapa, 108 - Lapa", "rating": 4.7, "reviews": 325, "hours": "", "placeId": "ChIJS4dAMmN_mQARx4faJf9jwuM"}}, {"id": "soc-mulheres-reconstruindo", "name": "Projeto Mulheres Reconstruindo", "segment": "Cooperativa/ONG", "track": "R", "area": "Belford Roxo", "phone": "+55 21 98584-4903", "notes": "Costura e artesanato para mulheres, em Belford Roxo.", "sizeEst": "M", "info": {"address": "R. Sebastião de Freitas - Wona, Belford Roxo - RJ", "rating": 5.0, "reviews": 24, "hours": "Seg–Sex 9h–17h", "placeId": "ChIJz5WUzMxvmQAR3EN9mcinK3c"}}, {"id": "lmp-nova-rio", "name": "Nova Rio Serviços", "segment": "Limpeza", "track": "R", "area": "São Francisco Xavier", "phone": "+55 21 3461-8555", "notes": "Terceirizada grande (limpeza em hospitais e órgãos públicos).", "sizeEst": "G", "info": {"address": "R. Licínio Cardoso, 436 - São Francisco Xavier", "rating": 4.3, "reviews": 600, "hours": "Seg–Sex 8h–17h30", "placeId": "ChIJA4Y8r4d-mQARw0s7GlSGdIs"}}, {"id": "lmp-luso", "name": "Luso Brasileira Serviços", "segment": "Limpeza", "track": "R", "area": "Centro", "phone": "+55 21 2206-3700", "notes": "Terceirizada de grande porte (copa, limpeza, serventes).", "sizeEst": "G", "info": {"address": "R. Sen. Pompeu, 38 - Centro", "rating": 4.1, "reviews": 110, "hours": "Seg–Qui 8h–18h · Sex 8h–17h", "placeId": "ChIJOXSvaUN_mQARJHQt4NXI60w"}}];
 for(const l of SEED.leads)if(INFO[l.id])l.info=INFO[l.id];
-function upgrade(d){if((d.dataV||1)<3){const have=new Set(d.leads.map(l=>l.id)),hid=new Set(d.hidden||[]);for(const x of DISCOVER_1){if(have.has(x.id)||hid.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:x.track==='R'?R:Q,area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:'',info:x.info,history:[{d:new Date().toISOString().slice(0,10),t:'Adicionado do Descobrir'}]});}d.dataV=3;}if((d.dataV||1)<4){const have=new Set(d.leads.map(l=>l.id));for(const x of SOCIAL){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:R,area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.notes,info:x.info,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado'}]});}d.dataV=4;}if((d.dataV||1)<5){const have=new Set(d.leads.map(l=>l.id));for(const x of CANAIS){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:'',area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.notes,info:x.info,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado'}]});}d.dataV=5;}if((d.dataV||1)<6){const have=new Set(d.leads.map(l=>l.id));for(const x of WARM){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:x.segment==='Restaurante'?Q:'',area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.notes,info:x.info,warm:true,sizeEst:x.sizeEst,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado (indicação)'}]});}d.dataV=6;}if((d.dataV||1)<7){const have=new Set(d.leads.map(l=>l.id));for(const x of SOLO){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:'Autônomo',kind:x.kind,team:x.team,track:Q,area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.team?'Tem equipe: vale mais câmeras.':'',info:x.info,sizeEst:x.sizeEst,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado'}]});}d.dataV=7;}return d;}
+function upgrade(d){if((d.dataV||1)<3){const have=new Set(d.leads.map(l=>l.id)),hid=new Set(d.hidden||[]);for(const x of DISCOVER_1){if(have.has(x.id)||hid.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:x.track==='R'?R:Q,area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:'',info:x.info,history:[{d:new Date().toISOString().slice(0,10),t:'Adicionado do Descobrir'}]});}d.dataV=3;}if((d.dataV||1)<4){const have=new Set(d.leads.map(l=>l.id));for(const x of SOCIAL){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:R,area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.notes,info:x.info,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado'}]});}d.dataV=4;}if((d.dataV||1)<5){const have=new Set(d.leads.map(l=>l.id));for(const x of CANAIS){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:'',area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.notes,info:x.info,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado'}]});}d.dataV=5;}if((d.dataV||1)<6){const have=new Set(d.leads.map(l=>l.id));for(const x of WARM){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:x.segment,track:x.segment==='Restaurante'?Q:'',area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.notes,info:x.info,warm:true,sizeEst:x.sizeEst,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado (indicação)'}]});}d.dataV=6;}if((d.dataV||1)<7){const have=new Set(d.leads.map(l=>l.id));for(const x of SOLO){if(have.has(x.id))continue;d.leads.push({id:x.id,name:x.name,segment:'Autônomo',kind:x.kind,team:x.team,track:Q,area:x.area,contact:'',phone:x.phone,stage:'novo',last:'',next:'',notes:x.team?'Tem equipe: vale mais câmeras.':'',info:x.info,sizeEst:x.sizeEst,history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado'}]});}d.dataV=7;}return ruaUpgrade(d);}
+const RUA_SEED=[
+ ['lig-amarracao','Amarração Uniformes','Costura','Engenho de Dentro','','(21) 99905-0301','respondeu','Já conversamos. Só vale trabalho em pé: corte, passadoria, estamparia, embalagem.'],
+ ['lig-bacelar','Confecções Bacelar','Costura','Santo Cristo','','(21) 2263-1701','respondeu','Já conversamos. Só vale trabalho em pé.'],
+ ['lig-barretos','Barreto\'s Confecção','Costura','Vila Isabel','','+55 21 99365-2442','respondeu','Já conversamos. Perguntar quem faz corte e passadoria.'],
+ ['lig-alastra','Alastra Uniformes','Costura','Engenho de Dentro','Rua Goiás, 304 - Engenho de Dentro','(21) 99643-0448','enviada','Recebeu e-mail (A/C Vitor). Só tarefas em pé contam.'],
+ ['lig-anderson','Confecção do Anderson Feitosa','Costura','Pechincha','Av. Geremário Dantas, 1200 - Pechincha','(21) 99697-5076','enviada','Recebeu e-mail e WhatsApp. Pedir o Anderson.'],
+ ['lig-alillas','Alillas Uniformes','Costura','Benfica','Rua Costa Lobo, 17 - Benfica','(21) 99839-5596','enviada','Pedir a Graça ou a Leila.'],
+ ['lig-stampa','Stampa & Imagem','Costura','Curicica','Rua Gôndola, 21 - Curicica','(21) 99248-1988','enviada','Estamparia: ótimo (em pé, com as mãos).'],
+ ['lig-alufran','Alufran Refeições Corporativas','Restaurante','Penha Circular','R. do Feijão, 760 - Penha Circular','(21) 2112-3050','novo','Cozinha industrial. Fora do pico do almoço.'],
+ ['lig-guelli','GUELLI Alimentação','Restaurante','Barra da Tijuca','Av. das Américas, 11365 - Barra da Tijuca','(21) 3394-7998','novo','Cozinha que atende empresas: pré-preparo e montagem.'],
+ ['lig-royal','Royal Refeições','Restaurante','Rio Comprido','Av. Paulo de Frontin, 639 - Rio Comprido','(21) 96530-1946','novo','Pedir o dono ou o gerente da cozinha.'],
+ ['lig-perfeito','Perfeito Sabor Refeição Coletiva','Restaurante','Paciência','R. Casemiro Gouveia, 80 - Paciência','(21) 97007-5615','novo','Cozinha industrial.'],
+ ['lig-riodark','Rio Dark Kitchen','Restaurante','Botafogo','Ladeira dos Tabajaras - Botafogo','(21) 99270-7911','novo','Várias marcas na mesma cozinha. Evitar 11h–14h e 18h–21h.'],
+ ['lig-novak','NovaKitchens Méier','Restaurante','Todos os Santos','R. José Bonifácio, 856 - Todos os Santos','','novo','Várias marcas na mesma cozinha. Evitar 11h–14h e 18h–21h.'],
+ ['lig-diamond','Diamond Limpeza Terceirizada','Limpeza','Pechincha','R. Edgard Werneck, 1288 - Pechincha','(21) 2135-2166','novo','Perguntar se há equipe que limpa sem pessoas por perto ou em área própria.'],
+ ['lig-premier','Premier Terceirização de Serviços','Limpeza','Tijuca','R. Pinheiro da Cunha, 185 - Tijuca','(21) 2268-6586','enviada','Recebeu e-mail. Pedir a Amanda (CEO).'],
+ ['lig-jgm','JGM Serviços','Limpeza','Jacarepaguá','Estr. de Camorim, 560 - Jacarepaguá','(21) 96412-7226','enviada','Recebeu e-mail. Pedir quem cuida da operação.'],
+ ['lig-inove','Inove Serviços','Limpeza','Penha','R. Quito, 164 - Penha','(21) 3865-0020','enviada','Recebeu e-mail. Pedir a Juliana (gerente).'],
+ ['lig-toalheiro','Lavanderia Toalheiro Rio','Lavanderia','Curicica','R. Calmom, 220B - Curicica','(21) 99687-6109','novo','Lavanderia industrial: ótimo caso, sem clientes no local.'],
+ ['lig-omo','Omo Lavanderia Barra','Lavanderia','Barra da Tijuca','Av. Armando Lombardi, 949 - Barra da Tijuca','(21) 99927-2672','novo','Confirmar se lavam e passam ali, sem clientes na área de trabalho.'],
+ ['lig-ksi','KSi Serviços Automotivos','Oficina','Botafogo','Rua da Passagem, 155 - Botafogo','(21) 99110-1689','novo','Só área de serviço. Pedir o dono ou o chefe de oficina.'],
+ ['lig-central','Central Automotivos','Oficina','Botafogo','Rua da Passagem, 98 - Botafogo','(21) 2543-5640','novo','Só área de serviço.'],
+ ['lig-assuncao','Auto Center Assunção','Oficina','Botafogo','R. Assunção, 87 - Botafogo','(21) 99994-6383','novo','Só área de serviço.'],
+ ['lig-ac101','Auto Center 101','Oficina','Botafogo','R. São João Batista, 101 - Botafogo','(21) 2539-0967','novo','Só área de serviço.'],
+ ['lig-resolve','Oficina Resolve','Oficina','Tijuca','R. Barão de Mesquita, 694 - Tijuca','(21) 98178-0078','novo','Só área de serviço.'],
+ ['lig-swiss','Autopintura Swiss Technology','Oficina','Tijuca','R. Pereira Nunes, 221 - Tijuca','(21) 3580-8117','novo','Pintura: confirmar máscara e se o celular pode ficar na cabine.']
+];
+const ruaNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function ruaUpgrade(d){if((d.dataV||1)>=8)return d;
+  const names=new Set(d.leads.map(l=>ruaNorm(l.name))),addrs=new Set(d.leads.map(l=>ruaNorm(((l.info||{}).address||'').split(' - ')[0])).filter(Boolean));
+  for(const [id,name,segment,area,address,phone,stage,notes] of RUA_SEED){
+    if(d.leads.some(l=>l.id===id)||names.has(ruaNorm(name))||(address&&addrs.has(ruaNorm(address.split(' - ')[0]))))continue;
+    d.leads.push({id,name,segment,track:R,area,contact:'',phone,stage,last:'',next:'',notes,info:address?{address}:{},history:[{d:new Date().toISOString().slice(0,10),t:'Lead criado (lista de ligações da TATO)'}]});}
+  d.dataV=8;return d;}
+
 let DB=load();
 function load(){try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.leads)&&Array.isArray(d.tpls)){if((d.tplV||1)<SEED.tplV){for(const t of SEED.tpls){const i=d.tpls.findIndex(x=>x.id===t.id);if(i>=0)d.tpls[i]={...t};else d.tpls.push({...t});}const ord=SEED.tpls.map(t=>t.id);d.tpls.sort((a,b)=>{const ia=ord.indexOf(a.id),ib=ord.indexOf(b.id);return (ia<0?99:ia)-(ib<0?99:ib);});d.tplV=SEED.tplV;}if((d.dataV||1)<SEED.dataV){for(const l of d.leads)if(!l.info&&INFO[l.id])l.info=INFO[l.id];d.dataV=SEED.dataV;}if(!Array.isArray(d.hidden))d.hidden=[];d.leads=d.leads.filter(l=>!(l.name==='Nova empresa'&&!l.phone&&!l.contact&&!l.notes&&(l.history||[]).length<=1));return upgrade(d);}}}catch(e){}return upgrade(structuredClone(SEED));}
 let saveWarned=false;
@@ -815,10 +902,139 @@ document.getElementById('import').addEventListener('click',()=>document.getEleme
 document.getElementById('import-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.leads)||!Array.isArray(d.tpls))throw 0;DB=d;save();renderLeads();renderTpls();toast('Backup importado: '+d.leads.length+' leads');}catch(err){toast('Arquivo inválido');}e.target.value='';});
 document.getElementById('reset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Toque de novo para confirmar';setTimeout(()=>{b.classList.remove('armed');b.textContent='Restaurar lista inicial';},4000);return;}DB=structuredClone(SEED);save();b.classList.remove('armed');b.textContent='Restaurar lista inicial';renderLeads();renderTpls();toast('Lista inicial restaurada');});
 
+/* ================= rua: visitas porta a porta ================= */
+/* horários: "Seg–Sex 8h–18h · Sáb 9h–13h", "Todos os dias, 24h" */
+const RUA_DOW={dom:0,seg:1,ter:2,qua:3,qui:4,sex:5,sab:6};
+const RUA_DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function ruaHours(s){if(!s)return null;const out=[[],[],[],[],[],[],[]];let any=false;
+  for(const part of String(s).split('·')){const p=part.trim(),pn=ruaNorm(p);let days=[],m;
+    if(/^todos os dias/.test(pn))days=[0,1,2,3,4,5,6];
+    else if((m=pn.match(/^(dom|seg|ter|qua|qui|sex|sab)\s+(dom|seg|ter|qua|qui|sex|sab)\b/))){let a=RUA_DOW[m[1]],b=RUA_DOW[m[2]];for(let i=a,k=0;k<7;i=(i+1)%7,k++){days.push(i);if(i===b)break;}}
+    else if((m=pn.match(/^(dom|seg|ter|qua|qui|sex|sab)\b/)))days=[RUA_DOW[m[1]]];
+    if(!days.length)continue;let ranges=[];
+    if(/24h/.test(p))ranges=[[0,1440]];
+    else{const re=/(\d{1,2})h(\d{2})?\s*[–-]\s*(\d{1,2})h(\d{2})?/g;let r;while((r=re.exec(p))){let a=+r[1]*60+(+r[2]||0),b=+r[3]*60+(+r[4]||0);if(b<=a)b+=1440;ranges.push([a,b]);}}
+    if(!ranges.length&&/noite/.test(pn))ranges=[[1080,1440]];
+    if(!ranges.length)continue;for(const d of days)out[d].push(...ranges);any=true;}
+  return any?out:null;}
+function ruaOpen(l,dow,a,b){const H=ruaHours((l.info||{}).hours);if(!H)return null;return H[dow].some(r=>Math.min(r[1],b)-Math.max(r[0],a)>=45);}
+function ruaHoursTxt(l,dow){const H=ruaHours((l.info||{}).hours);if(!H)return 'horário não informado';const rs=H[dow];if(!rs.length)return 'fechado neste dia';
+  const f=m=>{m%=1440;return Math.floor(m/60)+'h'+(m%60?z(m%60):'');};return rs.map(r=>r[1]-r[0]>=1440?'24h':f(r[0])+'–'+f(r[1])).join(', ');}
+
+/* estado */
+const RUA={bairro:'',seg:'',slot:null,map:null,layer:null,geoBusy:false};
+const RUA_SLOTS=[[9,11],[10,12],[14,16],[15,17],[16,18]];
+const ruaArea=l=>(l.area||'').trim();
+function ruaPool(){return DB.leads.filter(l=>!CLOSED.includes(l.stage)&&ruaArea(l)&&!(DB.hidden||[]).includes(l.id)&&l.segment!=='Autônomo'&&l.segment!=='Parceiro/Canal');}
+function ruaInBairro(){return ruaPool().filter(l=>ruaArea(l)===RUA.bairro&&(!RUA.seg||l.segment===RUA.seg));}
+function ruaDays(){const out=[];const d0=new Date();for(let i=0;i<7;i++){const d=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i);out.push(d);}return out;}
+function ruaDayLbl(d,i){return i===0?'Hoje':i===1?'Amanhã':RUA_DN[d.getDay()]+' '+z(d.getDate())+'/'+z(d.getMonth()+1);}
+function ruaSuggest(){const leads=ruaInBairro(),now=new Date(),nowM=now.getHours()*60+now.getMinutes(),sug=[];
+  ruaDays().forEach((d,i)=>{const md=z(d.getMonth()+1)+'-'+z(d.getDate());if(d.getDay()===0||['12-24','12-25','12-31','01-01'].includes(md))return;for(const [a,b] of RUA_SLOTS){if(i===0&&a*60<nowM+30)continue;const n=leads.filter(l=>ruaOpen(l,d.getDay(),a*60,b*60)===true).length;if(n)sug.push({d,i,a,b,n});}});
+  sug.sort((x,y)=>y.n-x.n||x.i-y.i||x.a-y.a);const pick=[];const seenDay=new Set();
+  const sat=sug.find(s=>s.d.getDay()===6);if(sat){seenDay.add(sat.i);pick.push(sat);}for(const s of sug){if(seenDay.has(s.i))continue;seenDay.add(s.i);pick.push(s);if(pick.length===5)break;}
+  return pick.sort((x,y)=>x.i-y.i||x.a-y.a);}
+
+/* geocodificação (OpenStreetMap), guardada no aparelho */
+function ruaGeo(l){return (DB.geo||{})[l.id];}
+async function ruaGeocode(list){if(RUA.geoBusy)return;RUA.geoBusy=true;DB.geo=DB.geo||{};
+  const todo=list.filter(l=>DB.geo[l.id]===undefined&&((l.info||{}).address||l.name));let i=0;
+  for(const l of todo){i++;ruaStatus('Localizando no mapa '+i+' de '+todo.length+'…');
+    const q=((l.info||{}).address?l.info.address:l.name+', '+ruaArea(l))+', Rio de Janeiro, RJ, Brasil';
+    try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q='+encodeURIComponent(q),{headers:{'Accept-Language':'pt-BR'}});const j=await r.json();
+      DB.geo[l.id]=j&&j[0]?{lat:+j[0].lat,lon:+j[0].lon}:null;}catch(e){break;}
+    save();await new Promise(r=>setTimeout(r,1100));if(UI.tab!=='rua')break;}
+  RUA.geoBusy=false;if(UI.tab==='rua')renderRua(true);}
+
+/* rota: vizinho mais próximo */
+const ruaDist=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dn=t(b.lon-a.lon);const s=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(s));};
+function ruaRoute(list){const g=list.filter(ruaGeo),rest=list.filter(l=>!ruaGeo(l));if(!g.length)return {order:rest,km:0};
+  let cur=g.reduce((a,b)=>ruaGeo(a).lon<ruaGeo(b).lon?a:b);const order=[cur],left=g.filter(x=>x!==cur);let km=0;
+  while(left.length){let bi=0,bd=1e9;left.forEach((x,i)=>{const d=ruaDist(ruaGeo(cur),ruaGeo(x));if(d<bd){bd=d;bi=i;}});km+=bd;cur=left.splice(bi,1)[0];order.push(cur);}
+  return {order:order.concat(rest),km};}
+
+function ruaStatus(t){const el=document.getElementById('rua-status');if(el)el.textContent=t||'';}
+function ruaLoadLeaflet(){return new Promise((ok,no)=>{if(window.L&&window.L.map)return ok();
+  const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(c);
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>ok();s.onerror=no;document.head.append(s);});}
+
+function ruaVisitedToday(l){return (l.history||[]).some(x=>x.d===today()&&/^Visita/.test(x.t));}
+function ruaDirLink(order){const pts=order.map(l=>{const g=ruaGeo(l);return g?g.lat+','+g.lon:((l.info||{}).address||l.name)+', Rio de Janeiro';});
+  if(!pts.length)return '#';const dest=pts[pts.length-1],way=pts.slice(0,-1).slice(0,9);
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(dest)+(way.length?'&waypoints='+encodeURIComponent(way.join('|')):'');}
+function ruaCal(kind,s,order){const p=n=>z(n);const d=s.d,y=d.getFullYear(),mo=p(d.getMonth()+1),da=p(d.getDate());
+  const title='Visitas TATO · '+RUA.bairro,body='Rota ('+order.length+' lugares):\n'+order.map((l,i)=>(i+1)+'. '+l.name+(l.info&&l.info.address?' – '+l.info.address:'')).join('\n')+'\n\nRota no mapa: '+ruaDirLink(order);
+  if(kind==='outlook')return 'https://outlook.office.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject='+encodeURIComponent(title)+'&startdt='+y+'-'+mo+'-'+da+'T'+p(s.a)+':00:00-03:00&enddt='+y+'-'+mo+'-'+da+'T'+p(s.b)+':00:00-03:00&location='+encodeURIComponent(RUA.bairro+', Rio de Janeiro')+'&body='+encodeURIComponent(body);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+y+mo+da+'T'+p(s.a)+'0000/'+y+mo+da+'T'+p(s.b)+'0000&ctz=America/Sao_Paulo&location='+encodeURIComponent(RUA.bairro+', Rio de Janeiro')+'&details='+encodeURIComponent(body);}
+
+const RUA_PITCH='Bom dia! Sou o Miguel, da TATO. Quem é o responsável aqui?\n\n(Com o dono) A gente trabalha com empresas de tecnologia que pagam para gravar o trabalho manual do dia a dia, para treinar inteligência artificial. O funcionário prende o celular na cabeça, assim [mostrar o suporte], e grava o que já faz normalmente.\n\nA empresa recebe R$ 20 por hora de vídeo aprovada, sem custo e sem mudar a rotina. Uma pessoa gravando meio turno rende uns R$ 1.600 por mês de extra para a equipe.\n\nSó gravamos a área de trabalho, sem clientes, e todo mundo assina autorização. Começamos agora com as primeiras equipes. Posso pegar seu WhatsApp e te explicar com calma?\n\nAntes de sair, anote: quantas pessoas trabalham ali, se o trabalho é em pé e o WhatsApp do dono.';
+
+function renderRua(keepMap){
+  const pool=ruaPool(),areas={};for(const l of pool)areas[ruaArea(l)]=(areas[ruaArea(l)]||0)+1;
+  const ordered=Object.entries(areas).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'pt'));
+  if(!RUA.bairro||!areas[RUA.bairro])RUA.bairro=(ordered[0]||[''])[0];
+  const bs=document.getElementById('rua-bairro');bs.replaceChildren(...ordered.map(([a,n])=>h('option',{value:a,text:a+' ('+n+')'})));bs.value=RUA.bairro;
+  const segs=[...new Set(pool.filter(l=>ruaArea(l)===RUA.bairro).map(l=>l.segment))].sort();if(RUA.seg&&!segs.includes(RUA.seg))RUA.seg='';
+  const ss=document.getElementById('rua-seg');ss.replaceChildren(h('option',{value:'',text:'Todos os tipos'}),...segs.map(s=>h('option',{value:s,text:s})));ss.value=RUA.seg;
+  const sug=ruaSuggest(),sel=RUA.slot&&sug.find(s=>s.i===RUA.slot.i&&s.a===RUA.slot.a)||sug[0]||null;RUA.slot=sel;
+  const sugEl=document.getElementById('rua-sug');sugEl.replaceChildren(...sug.map(s=>h('button',{type:'button','aria-pressed':String(s===sel),onclick:()=>{RUA.slot=s;renderRua(true);}},h('span',{text:ruaDayLbl(s.d,s.i)+', '+s.a+'h às '+s.b+'h'}),h('span',{class:'n',text:s.n+' abertos'}))));
+  document.getElementById('rua-sug-hint').textContent=sug.length?'Melhores horários nos próximos 7 dias (mais lugares abertos):':'Nenhum horário conhecido neste bairro: os lugares abaixo não informam o horário. Confira antes de ir.';
+  const all=ruaInBairro();let stops;
+  if(sel){const open=all.filter(l=>ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60)===true),unk=all.filter(l=>ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60)===null);stops=open.concat(unk);}else stops=all;
+  const {order,km}=ruaRoute(stops);const nOpen=sel?stops.filter(l=>ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60)).length:0;
+  document.getElementById('rua-list-title').textContent=sel?'Rota de '+ruaDayLbl(sel.d,sel.i).toLowerCase()+', '+sel.a+'h às '+sel.b+'h':'Lugares em '+RUA.bairro;
+  const miss=all.filter(l=>ruaGeo(l)===undefined).length;
+  ruaStatus((sel?nOpen+' abertos nesse horário':'')+(order.length-nOpen>0&&sel?' · '+(order.length-nOpen)+' sem horário informado':'')+(km?' · cerca de '+km.toFixed(1).replace('.',',')+' km a pé':'')+(miss?' · localizando '+miss+' no mapa…':''));
+  const act=document.getElementById('rua-actions');act.replaceChildren();
+  if(order.length){act.append(h('a',{class:'btn sm primary',href:ruaDirLink(order),target:'_blank',rel:'noopener',text:'Abrir rota no Google Maps'}));
+    if(sel){act.append(h('a',{class:'btn sm',href:ruaCal('outlook',sel,order),target:'_blank',rel:'noopener',text:'Pôr na agenda (Outlook)'}),h('a',{class:'btn sm',href:ruaCal('google',sel,order),target:'_blank',rel:'noopener',text:'Google Agenda'}));}}
+  const list=document.getElementById('rua-list');list.replaceChildren();
+  if(!order.length)list.append(h('p',{class:'hint',text:'Nenhum lugar em aberto neste bairro.'}));
+  order.forEach((l,i)=>{const open=sel?ruaOpen(l,sel.d.getDay(),sel.a*60,sel.b*60):null,done=ruaVisitedToday(l);
+    const tags=[h('span',{class:'rua-tag',text:l.segment})];if(l.stage&&l.stage!=='novo')tags.push(h('span',{class:'rua-tag ok',text:stageOf(l.stage).label}));if(open===null&&sel)tags.push(h('span',{class:'rua-tag warn',text:'confira o horário'}));if(done)tags.push(h('span',{class:'rua-tag ok',text:'visitado hoje'}));
+    list.append(h('div',{class:'rua-stop'},h('span',{class:'rua-num'+(ruaGeo(l)?'':' unk'),text:String(i+1)}),
+      h('div',{style:'flex:1;min-width:0'},h('div',{class:'t',text:l.name}),h('div',{class:'s',text:((l.info||{}).address||ruaArea(l))+(sel?' · '+ruaHoursTxt(l,sel.d.getDay()):'')}),h('div',{style:'margin-top:4px'},...tags),
+        l.notes?h('div',{class:'s',text:l.notes}):null,
+        h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('button',{class:'btn sm primary',type:'button',onclick:()=>ruaVisit(l),text:'Registrar visita'}),h('button',{class:'btn sm',type:'button',onclick:()=>openLead(l.id),text:'Abrir lead'})))));});
+  document.getElementById('rua-pitch').textContent=RUA_PITCH;
+  ruaDrawMap(order);
+  if(miss&&!RUA.geoBusy)ruaGeocode(all);}
+
+async function ruaDrawMap(order){try{await ruaLoadLeaflet();}catch(e){document.getElementById('rua-map').textContent='Sem conexão para carregar o mapa.';return;}
+  const el=document.getElementById('rua-map');if(!RUA.map){RUA.map=window.L.map(el,{zoomControl:false,attributionControl:true}).setView([-22.91,-43.2],12);
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(RUA.map);RUA.layer=window.L.layerGroup().addTo(RUA.map);}
+  setTimeout(()=>RUA.map.invalidateSize(),50);RUA.layer.clearLayers();const pts=[];
+  order.forEach((l,i)=>{const g=ruaGeo(l);if(!g)return;pts.push([g.lat,g.lon]);
+    const ic=window.L.divIcon({className:'',html:'<div class="rua-pin'+(ruaVisitedToday(l)?' done':'')+'">'+(i+1)+'</div>',iconSize:[26,26],iconAnchor:[13,13]});
+    window.L.marker([g.lat,g.lon],{icon:ic,title:l.name}).addTo(RUA.layer).on('click',()=>ruaVisit(l));});
+  if(pts.length>1)window.L.polyline(pts,{color:'#16775F',weight:3,opacity:.6,dashArray:'6 6'}).addTo(RUA.layer);
+  if(pts.length)RUA.map.fitBounds(pts,{padding:[30,30],maxZoom:16});}
+
+/* registrar visita */
+const RUA_OUT=[{id:'interesse',label:'Tem interesse',stage:'reuniao',days:2},{id:'pensar',label:'Vai pensar',stage:'respondeu',days:3},{id:'voltar',label:'Dono não estava',stage:null,days:2},{id:'nao',label:'Sem interesse',stage:'perdido',days:0},{id:'fechado',label:'Fechado / não existe',stage:'perdido',days:0},{id:'outro',label:'Outro',stage:null,days:3}];
+function ruaVisit(l){const vs=document.getElementById('vsheet'),box=document.getElementById('vsheet-in');const st={out:null,pe:null};
+  const outs=h('div',{class:'vgrid'});const drawOuts=()=>{outs.replaceChildren(...RUA_OUT.map(o=>h('button',{type:'button','aria-pressed':String(st.out===o.id),onclick:()=>{st.out=o.id;drawOuts();},text:o.label})));};drawOuts();
+  const pe=h('div',{class:'vgrid'});const drawPe=()=>{pe.replaceChildren(...[['sim','Trabalho em pé'],['nao','Trabalho sentado']].map(([id,t])=>h('button',{type:'button','aria-pressed':String(st.pe===id),onclick:()=>{st.pe=st.pe===id?null:id;drawPe();},text:t})));};drawPe();
+  const ppl=h('input',{type:'number',inputmode:'numeric',min:'0',placeholder:'Ex.: 6'}),who=h('input',{type:'text',placeholder:'Nome do dono ou responsável',value:l.contact||''}),wa=h('input',{type:'tel',inputmode:'tel',placeholder:'(21) 9…',value:''}),note=h('textarea',{rows:'2',placeholder:'O que ficou combinado'});
+  const close=()=>{vs.hidden=true;document.body.style.overflow='';};
+  box.replaceChildren(h('h3',{text:l.name}),h('p',{class:'hint',text:((l.info||{}).address||ruaArea(l))}),outs,
+    h('label',{class:'vfield'},'Quantas pessoas trabalham ali',ppl),pe,h('label',{class:'vfield'},'Com quem falou',who),h('label',{class:'vfield'},'WhatsApp do dono',wa),h('label',{class:'vfield'},'Nota',note),
+    h('div',{class:'row',style:'gap:8px;margin-top:6px'},h('button',{class:'btn',type:'button',onclick:close,text:'Cancelar'}),h('button',{class:'btn primary',type:'button',style:'flex:1',onclick:()=>{
+      if(!st.out){toast('Escolha como foi a visita');return;}const o=RUA_OUT.find(x=>x.id===st.out);
+      const bits=['Visita: '+o.label.toLowerCase()];const n=parseInt(ppl.value,10);if(n>0){bits.push(n+' pessoas');l.people=n;l.size=n>=50?'G':n>=10?'M':'P';}
+      if(st.pe)bits.push(st.pe==='sim'?'trabalho em pé':'trabalho sentado');if(who.value.trim()){l.contact=who.value.trim();bits.push('falou com '+l.contact);}
+      if(wa.value.trim()){l.phone=wa.value.trim();bits.push('WhatsApp '+l.phone);}if(note.value.trim())bits.push(note.value.trim());
+      logTo(l,bits.join(' · '));l.last=today();if(o.stage&&!(o.stage==='respondeu'&&['reuniao','piloto'].includes(l.stage)))l.stage=o.stage;l.next=o.days?addDays(today(),o.days):'';
+      save();close();toast('Visita registrada');renderRua(true);}},'Salvar')));
+  vs.hidden=false;document.body.style.overflow='hidden';}
+document.getElementById('vsheet').addEventListener('click',e=>{if(e.target.id==='vsheet'){e.currentTarget.hidden=true;document.body.style.overflow='';}});
+document.getElementById('rua-bairro').addEventListener('change',e=>{RUA.bairro=e.target.value;RUA.slot=null;renderRua(true);});
+document.getElementById('rua-seg').addEventListener('change',e=>{RUA.seg=e.target.value;RUA.slot=null;renderRua(true);});
+
 /* ================= tabs ================= */
 function switchTab(tab){UI.tab=tab;UI.arm=null;
   for(const t of document.querySelectorAll('.tab'))t.setAttribute('aria-selected',String(t.dataset.tab===tab));
-  document.getElementById('screen-leads').hidden=tab!=='leads';document.getElementById('screen-msgs').hidden=tab!=='msgs';document.getElementById('screen-backup').hidden=tab!=='backup';document.getElementById('screen-events').hidden=tab!=='events';document.getElementById('screen-solo').hidden=tab!=='solo';if(tab==='solo')renderSolo();if(tab==='backup')renderResults();if(tab==='events')renderEvents();
+  document.getElementById('screen-leads').hidden=tab!=='leads';document.getElementById('screen-msgs').hidden=tab!=='msgs';document.getElementById('screen-backup').hidden=tab!=='backup';document.getElementById('screen-events').hidden=tab!=='events';document.getElementById('screen-solo').hidden=tab!=='solo';document.getElementById('screen-rua').hidden=tab!=='rua';if(tab==='rua')renderRua();if(tab==='solo')renderSolo();if(tab==='backup')renderResults();if(tab==='events')renderEvents();
   document.getElementById('fab').hidden=tab!=='leads'||UI.mode==='disc';
   if(tab==='leads')renderLeads();if(tab==='msgs')renderTpls();document.getElementById('scroller').scrollTop=0;}
 for(const t of document.querySelectorAll('.tab'))t.addEventListener('click',()=>switchTab(t.dataset.tab));
